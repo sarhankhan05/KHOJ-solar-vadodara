@@ -1,0 +1,35 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+
+# Private field data - NEVER commit bills or survey responses
+Bills/
+*.xlsx
+*.xls
+*Survey*.csv
+*.csv~
+
+# Generated / machine-specific artifacts
+tessdata/
+config/calibration.json.bak
+*.log
+
+# Streamlit
+.streamlit/secrets.toml
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/

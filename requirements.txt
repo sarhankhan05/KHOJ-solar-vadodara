@@ -1,0 +1,10 @@
+streamlit>=1.36
+plotly>=7.0
+pdfplumber>=0.11
+pydantic>=2
+pytesseract>=0.3
+opencv-python>=4.8
+pillow>=10
+reportlab>=5.1
+matplotlib>=3.8
+openpyxl>=3.1

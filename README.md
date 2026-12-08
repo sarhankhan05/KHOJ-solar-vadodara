@@ -1,0 +1,214 @@
+# Vadodara Solar Sizer
+
+A data-driven rooftop solar sizing web app for residential prosumers in
+Vadodara, Gujarat (MGVCL service area).
+
+Instead of the usual generic 3.3 kW recommendation, it sizes a system from
+**your** bill, **your** roof and **your** target offset - then shows what it
+costs, when it pays back, and how long the panels will realistically last.
+
+Built with Python and Streamlit by **KHOJ 236 Team**.
+
+---
+
+## What it does
+
+| Feature | Detail |
+|---|---|
+| **Exact sizing** | `S_demand` from annual units + target offset, `S_roof` from shadow-free area, and the subsidy-optimal size - shown side by side |
+| **Field-calibrated performance ratio** | PR = 0.70 default, calibrated from 23 surveyed Vadodara rooftops (median 0.669) |
+| **25-year yield forecast** | First-year LID + compounding annual degradation, optimistic/base/conservative bands, warranty floor |
+| **Real MGVCL economics** | GERC telescopic slabs, FPPPA + duty, PM Surya Ghar subsidy, billing-cycle net metering, surplus at Rs 2.25 |
+| **Payback & ROI** | Payback year, NPV, IRR, LCOE, cumulative cash position, inverter replacement |
+| **Panel technology advice** | Explainable weighted matrix for Poly / Mono PERC / TOPCon / HJT / Bifacial |
+| **Load shifting** | Value of moving appliances into solar hours, honestly priced under net metering |
+| **Bill scanner** | Digital MGVCL PDFs, portal e-bills, pasted text; photo OCR via Tesseract |
+| **PDF report** | Two-page downloadable summary with assumptions and sources |
+
+The lifetime question is answered in three parts: **25-year warranty**,
+**25-30+ years expected module life**, **10-15 years inverter life** - with a
+Vadodara-specific table of what actually shortens panel life (heat, dust,
+monsoon humidity, shading, install quality).
+
+---
+
+## Quick start
+
+**Requirements:** Python 3.10 or newer. Tesseract is optional (only for
+photo bills).
+
+```bash
+git clone <your-repo-url>
+cd solar-vadodara
+python -m venv .venv
+```
+
+Windows:
+
+```bat
+.venv\Scripts\activate
+```
+
+macOS / Linux:
+
+```bash
+source .venv/bin/activate
+```
+
+Install and run:
+
+```bash
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+The app opens at <http://localhost:8501>.
+
+### Run the tests
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+Expected: 92 tests, 1 skipped (the "OCR stack missing" test skips itself when
+Tesseract is installed).
+
+---
+
+## Optional: photo-bill OCR
+
+Digital PDFs and pasted text work without this. For photographed bills you
+need the Tesseract binary and the Python wrapper (already in
+`requirements.txt`):
+
+| OS | Install |
+|---|---|
+| Windows | `winget install UB-Mannheim.TesseractOCR` (or the installer from the [UB Mannheim builds](https://github.com/UB-Mannheim/tesseract/wiki)) |
+| macOS | `brew install tesseract` |
+| Ubuntu/Debian | `sudo apt install tesseract-ocr` |
+
+Then create the project-local language data (English, OSD, Gujarati):
+
+```bash
+python scripts/setup_tessdata.py
+```
+
+The app finds Tesseract even when it is not on `PATH`.
+
+---
+
+## Optional: rebuild the calibration
+
+`config/calibration.json` is already committed, so the app works out of the
+box. To rebuild it you need the Phase 1 survey workbook (not in this repo -
+it contains team and customer data). Put the `.xlsx` in the repo root and run:
+
+```bash
+python scripts/build_calibration.py
+```
+
+It prints the per-site PR table and rewrites `config/calibration.json`.
+
+---
+
+## Using the app
+
+The sidebar is the only input area; every field has a tooltip. The main page
+shows three answers first (recommended size, payback, 25-year net gain), then
+five tabs:
+
+1. **System size** - what your bill needs vs what your roof can hold, the
+   25-year generation band, and how long panels really last.
+2. **Money & payback** - subsidy, net cost, payback, NPV, cash position,
+   advanced measures and every assumption.
+3. **Panel choice** - weighted match score for each technology, with the
+   strongest and weakest factor.
+4. **Load shifting** - appliances moved into solar hours and what it is
+   actually worth.
+5. **Report** - generate and download the PDF, plus the year-by-year table.
+
+---
+
+## Project structure
+
+```
+solar-vadodara/
+├─ app.py                 Streamlit UI
+├─ core/                  pure-Python engines (no UI, no pandas)
+│  ├─ units.py            unit conventions
+│  ├─ irradiance.py       Vadodara monthly PSH (NASA POWER)
+│  ├─ sizing.py           S_demand, S_roof, S_final
+│  ├─ degradation.py      25-year yield and scenarios
+│  ├─ tariff.py           GERC slabs, fixed charges, FPPPA, duty
+│  ├─ finance.py          subsidy, net metering, payback, NPV, IRR, LCOE
+│  ├─ load_shift.py       appliance shifting value
+│  └─ recommend.py        panel technology matrix
+├─ billing/               MGVCL bill ingestion (schema, validation, parser, OCR)
+├─ survey/                Phase 1 survey loader and PR calibration
+├─ report/                PDF report builder
+├─ config/                generated calibration artifact
+├─ docs/                  full documentation
+├─ scripts/               calibration, inspection and setup utilities
+├─ research/              research reports behind the model
+└─ tests/                 unittest suite
+```
+
+A file-by-file explanation is in
+[`docs/FILE-REFERENCE.md`](docs/FILE-REFERENCE.md).
+
+---
+
+## Documentation
+
+| Document | What it covers |
+|---|---|
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Layers, data flow, design decisions |
+| [`docs/FILE-REFERENCE.md`](docs/FILE-REFERENCE.md) | What every file does |
+| [`docs/CALCULATIONS.md`](docs/CALCULATIONS.md) | How everything is calculated, with worked examples |
+| [`docs/FORMULAS.md`](docs/FORMULAS.md) | Formula register (F1-F29) with sources |
+| [`docs/DATA-AND-PRIVACY.md`](docs/DATA-AND-PRIVACY.md) | Survey fields, bill formats, privacy rules |
+| [`docs/TESTING.md`](docs/TESTING.md) | Test layout and how to add tests |
+| [`docs/UI-DESIGN.md`](docs/UI-DESIGN.md) | Why the interface looks and reads the way it does |
+
+---
+
+## Data & privacy
+
+Electricity bills and the survey workbook contain personal data and are
+**not** in this repository. The app processes bills locally, in memory, with
+no cloud OCR and no telemetry. Only the aggregated calibration artifact
+(`config/calibration.json`, with anonymous site IDs) is committed.
+
+See [`docs/DATA-AND-PRIVACY.md`](docs/DATA-AND-PRIVACY.md) and
+[`SECURITY.md`](SECURITY.md).
+
+---
+
+## Tech stack
+
+- **Python 3.10+**, Streamlit
+- pandas / numpy / openpyxl (survey ingestion)
+- Pydantic v2 (bill schema)
+- pdfplumber (PDF bills), OpenCV + Pillow + pytesseract/Tesseract (photo OCR)
+- reportlab + matplotlib (PDF report)
+- `unittest` (no extra test dependency)
+
+---
+
+## Contributing
+
+See [`CONTRIBUTING.md`](CONTRIBUTING.md). In short: branch, keep changes
+focused, add tests, never commit private data, open a PR.
+
+---
+
+## License
+
+[MIT](LICENSE)
+
+## Disclaimer
+
+This tool gives **estimates**, not financial advice, and it is not a substitute
+for a site survey by a licensed installer. Payback depends on tariffs,
+self-consumption, subsidy availability and weather. A grid-tied inverter does
+not provide backup power during outages unless a battery is installed.

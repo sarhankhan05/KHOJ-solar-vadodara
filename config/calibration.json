@@ -1,0 +1,346 @@
+{
+  "generated_at": "2026-12-08T04:15:28+00:00",
+  "source_file": "Final_Khoj236 Solar Field Work Survey Data.xlsx",
+  "psh_annual": 5.41227397260274,
+  "n_sites": 23,
+  "n_used": 13,
+  "n_flagged": 21,
+  "pr_median": 0.6694,
+  "pr_iqr": [
+    0.5351,
+    0.7288
+  ],
+  "pr_ci95": [
+    0.5365,
+    0.712
+  ],
+  "pr_default": 0.7,
+  "sites": [
+    {
+      "site_id": "23000008",
+      "dc_kwp": 3.3,
+      "age_years": 7.0,
+      "annual_energy_kwh": 4860.857,
+      "specific_yield_kwh_per_kwp": 1472.987,
+      "pr_energy": 0.7456,
+      "pr_snapshot": 0.7961,
+      "pr_snapshot_temp_corrected": 0.8361,
+      "usable": true,
+      "flags": []
+    },
+    {
+      "site_id": "23000514",
+      "dc_kwp": 3.96,
+      "age_years": 3.5,
+      "annual_energy_kwh": 4175.143,
+      "specific_yield_kwh_per_kwp": 1054.329,
+      "pr_energy": 0.5337,
+      "pr_snapshot": 0.7564,
+      "pr_snapshot_temp_corrected": 0.7965,
+      "usable": true,
+      "flags": [
+        "snapshot_mismatch"
+      ]
+    },
+    {
+      "site_id": "23001085",
+      "dc_kwp": 5.9,
+      "age_years": 0.81,
+      "annual_energy_kwh": 5252.84,
+      "specific_yield_kwh_per_kwp": 890.312,
+      "pr_energy": 0.4507,
+      "pr_snapshot": 0.339,
+      "pr_snapshot_temp_corrected": 0.358,
+      "usable": false,
+      "flags": [
+        "pr_out_of_range"
+      ]
+    },
+    {
+      "site_id": "23000312",
+      "dc_kwp": 8.1,
+      "age_years": 4.0,
+      "annual_energy_kwh": 8960.5,
+      "specific_yield_kwh_per_kwp": 1106.235,
+      "pr_energy": 0.56,
+      "pr_snapshot": 0.0178,
+      "pr_snapshot_temp_corrected": 0.0188,
+      "usable": true,
+      "flags": [
+        "snapshot_mismatch"
+      ]
+    },
+    {
+      "site_id": "23000333",
+      "dc_kwp": 1.2,
+      "age_years": 10.0,
+      "annual_energy_kwh": 1120.04,
+      "specific_yield_kwh_per_kwp": 933.367,
+      "pr_energy": 0.4725,
+      "pr_snapshot": 1.5864,
+      "pr_snapshot_temp_corrected": 1.6614,
+      "usable": false,
+      "flags": [
+        "pr_out_of_range",
+        "snapshot_mismatch"
+      ]
+    },
+    {
+      "site_id": "26000575-BEd",
+      "dc_kwp": 3.15,
+      "age_years": 5.5,
+      "annual_energy_kwh": 4331.636,
+      "specific_yield_kwh_per_kwp": 1375.123,
+      "pr_energy": 0.6961,
+      "pr_snapshot": 0.1399,
+      "pr_snapshot_temp_corrected": 0.1507,
+      "usable": true,
+      "flags": [
+        "snapshot_mismatch"
+      ]
+    },
+    {
+      "site_id": "23001113",
+      "dc_kwp": 4.4,
+      "age_years": 6.0,
+      "annual_energy_kwh": 2994.333,
+      "specific_yield_kwh_per_kwp": 680.53,
+      "pr_energy": 0.3445,
+      "pr_snapshot": 0.7942,
+      "pr_snapshot_temp_corrected": 0.7538,
+      "usable": false,
+      "flags": [
+        "pr_out_of_range",
+        "snapshot_mismatch"
+      ]
+    },
+    {
+      "site_id": "26000522-BEd",
+      "dc_kwp": 3.63,
+      "age_years": 5.0,
+      "annual_energy_kwh": 4800.0,
+      "specific_yield_kwh_per_kwp": 1322.314,
+      "pr_energy": 0.6694,
+      "pr_snapshot": 0.6808,
+      "pr_snapshot_temp_corrected": 0.7335,
+      "usable": true,
+      "flags": []
+    },
+    {
+      "site_id": "23001104",
+      "dc_kwp": 3.792,
+      "age_years": 3.0,
+      "annual_energy_kwh": 5333.333,
+      "specific_yield_kwh_per_kwp": 1406.47,
+      "pr_energy": 0.712,
+      "pr_snapshot": 0.802,
+      "pr_snapshot_temp_corrected": 0.8389,
+      "usable": true,
+      "flags": [
+        "snapshot_mismatch"
+      ]
+    },
+    {
+      "site_id": "23000264",
+      "dc_kwp": 3.792,
+      "age_years": 3.0,
+      "annual_energy_kwh": 5333.333,
+      "specific_yield_kwh_per_kwp": 1406.47,
+      "pr_energy": 0.712,
+      "pr_snapshot": 0.802,
+      "pr_snapshot_temp_corrected": 0.8392,
+      "usable": true,
+      "flags": [
+        "snapshot_mismatch"
+      ]
+    },
+    {
+      "site_id": "24000153",
+      "dc_kwp": 7.673,
+      "age_years": 6.0,
+      "annual_energy_kwh": 4197.833,
+      "specific_yield_kwh_per_kwp": 547.106,
+      "pr_energy": 0.2769,
+      "pr_snapshot": 0.6164,
+      "pr_snapshot_temp_corrected": 0.6482,
+      "usable": false,
+      "flags": [
+        "pr_out_of_range",
+        "snapshot_mismatch"
+      ]
+    },
+    {
+      "site_id": "26000523-BEd",
+      "dc_kwp": 3.48,
+      "age_years": 1.0,
+      "annual_energy_kwh": 5400.0,
+      "specific_yield_kwh_per_kwp": 1551.724,
+      "pr_energy": 0.7855,
+      "pr_snapshot": 1.2013,
+      "pr_snapshot_temp_corrected": 1.1592,
+      "usable": true,
+      "flags": [
+        "snapshot_mismatch"
+      ]
+    },
+    {
+      "site_id": "23000894",
+      "dc_kwp": 2.01,
+      "age_years": 6.0,
+      "annual_energy_kwh": 4666.667,
+      "specific_yield_kwh_per_kwp": 2321.725,
+      "pr_energy": 1.1753,
+      "pr_snapshot": 0.5598,
+      "pr_snapshot_temp_corrected": 0.5905,
+      "usable": false,
+      "flags": [
+        "pr_out_of_range",
+        "snapshot_mismatch"
+      ]
+    },
+    {
+      "site_id": "23000175",
+      "dc_kwp": 5.5,
+      "age_years": 4.0,
+      "annual_energy_kwh": 1631.75,
+      "specific_yield_kwh_per_kwp": 296.682,
+      "pr_energy": 0.1502,
+      "pr_snapshot": null,
+      "pr_snapshot_temp_corrected": null,
+      "usable": false,
+      "flags": [
+        "pr_out_of_range",
+        "low_poa_snapshot"
+      ]
+    },
+    {
+      "site_id": "23000063",
+      "dc_kwp": 3.27,
+      "age_years": 3.0,
+      "annual_energy_kwh": 3369.667,
+      "specific_yield_kwh_per_kwp": 1030.479,
+      "pr_energy": 0.5216,
+      "pr_snapshot": 1.4252,
+      "pr_snapshot_temp_corrected": 1.4486,
+      "usable": true,
+      "flags": [
+        "snapshot_mismatch"
+      ]
+    },
+    {
+      "site_id": "23000159",
+      "dc_kwp": 4.725,
+      "age_years": 3.0,
+      "annual_energy_kwh": 9026.0,
+      "specific_yield_kwh_per_kwp": 1910.265,
+      "pr_energy": 0.967,
+      "pr_snapshot": 1.1795,
+      "pr_snapshot_temp_corrected": 1.2104,
+      "usable": true,
+      "flags": [
+        "snapshot_mismatch"
+      ]
+    },
+    {
+      "site_id": "23001080",
+      "dc_kwp": 3.18,
+      "age_years": 5.0,
+      "annual_energy_kwh": 3370.4,
+      "specific_yield_kwh_per_kwp": 1059.874,
+      "pr_energy": 0.5365,
+      "pr_snapshot": 0.7425,
+      "pr_snapshot_temp_corrected": 0.7765,
+      "usable": true,
+      "flags": [
+        "snapshot_mismatch"
+      ]
+    },
+    {
+      "site_id": "24000339",
+      "dc_kwp": 6.08,
+      "age_years": 6.0,
+      "annual_energy_kwh": 6161.0,
+      "specific_yield_kwh_per_kwp": 1013.322,
+      "pr_energy": 0.5129,
+      "pr_snapshot": 0.0871,
+      "pr_snapshot_temp_corrected": 0.0875,
+      "usable": true,
+      "flags": [
+        "snapshot_mismatch"
+      ]
+    },
+    {
+      "site_id": "23001103",
+      "dc_kwp": 3.3,
+      "age_years": 0.4,
+      "annual_energy_kwh": 7917.5,
+      "specific_yield_kwh_per_kwp": 2399.242,
+      "pr_energy": 1.2145,
+      "pr_snapshot": 0.8601,
+      "pr_snapshot_temp_corrected": 0.9038,
+      "usable": false,
+      "flags": [
+        "pr_out_of_range",
+        "snapshot_mismatch"
+      ]
+    },
+    {
+      "site_id": "23001105",
+      "dc_kwp": 5.85,
+      "age_years": 0.5,
+      "annual_energy_kwh": 2926.0,
+      "specific_yield_kwh_per_kwp": 500.171,
+      "pr_energy": 0.2532,
+      "pr_snapshot": 0.6611,
+      "pr_snapshot_temp_corrected": 0.6878,
+      "usable": false,
+      "flags": [
+        "pr_out_of_range",
+        "snapshot_mismatch"
+      ]
+    },
+    {
+      "site_id": "23000527",
+      "dc_kwp": 9.9,
+      "age_years": 5.0,
+      "annual_energy_kwh": 11280.4,
+      "specific_yield_kwh_per_kwp": 1139.434,
+      "pr_energy": 0.5768,
+      "pr_snapshot": 0.7978,
+      "pr_snapshot_temp_corrected": 0.8509,
+      "usable": true,
+      "flags": [
+        "snapshot_mismatch"
+      ]
+    },
+    {
+      "site_id": "23001112",
+      "dc_kwp": 3.12,
+      "age_years": 15.0,
+      "annual_energy_kwh": 2211.007,
+      "specific_yield_kwh_per_kwp": 708.656,
+      "pr_energy": 0.3587,
+      "pr_snapshot": 0.6812,
+      "pr_snapshot_temp_corrected": 0.717,
+      "usable": false,
+      "flags": [
+        "pr_out_of_range",
+        "snapshot_mismatch"
+      ]
+    },
+    {
+      "site_id": "23001087",
+      "dc_kwp": 4.95,
+      "age_years": 5.0,
+      "annual_energy_kwh": 4789.4,
+      "specific_yield_kwh_per_kwp": 967.556,
+      "pr_energy": 0.4898,
+      "pr_snapshot": 0.5344,
+      "pr_snapshot_temp_corrected": 0.5653,
+      "usable": false,
+      "flags": [
+        "pr_out_of_range"
+      ]
+    }
+  ]
+}

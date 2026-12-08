@@ -1,0 +1,324 @@
+"""Label-anchored parser for MGVCL bill text.
+
+Two real layouts are supported (verified on the Phase 1 bill samples):
+
+**Format A - "Detail of Electricity consumption of meter"** (printed PDF)::
+
+    Month of Bill: Oct,26
+    T 1 1.1 S 7.0                      <- H.P/K.W is the last number
+    Difference 0 0                     <- KWH difference = billed units
+    Solar Meter Import Export Refund/Chargeable
+    Difference 116 1687 -1571
+    Generation Meter ...
+    Difference 572 0 0
+    Fixed Chg. 70.00
+    15 Total Rs. (13+14) 72.79
+
+**Format B - "E-ELECTRICITY BILL"** (portal PDF)::
+
+    E-ELECTRICITY BILL : OCT-NOV,26
+    Tariff Meter Code HP/KW Seasonal Days SD
+    RGPU F 3.00 0 2467.00             <- HP/KW
+    Total Consumption 354
+    Fixed Charges 50.00
+    9 Bill Total 52.00
+
+Every field is best-effort and carries a match score; nothing reaches the
+sizing engine without explicit user confirmation. Fields that are not found
+stay ``None`` and become validation issues.
+
+References: ``research/ai-researcher/OCR_AND_RECOMMENDATION_RESEARCH.md``
+(MGVCL schema, validation rules, confidence formula) and the real bill
+layouts in the project ``Bills/`` folder (not committed).
+"""
+
+from __future__ import annotations
+
+import re
+from datetime import date, datetime
+
+from .schemas import (
+    FieldEvidence,
+    MGVCLBill,
+    ParsedBill,
+    field_confidence,
+)
+from .validation import in_range, overall_confidence, validate_bill
+
+_NUMBER = r"[-+]?\d[\d,]*(?:\.\d+)?"
+
+#: field -> ordered ``(regex, match_score)`` attempts (strict first, loose second).
+_FIELD_PATTERNS: dict[str, tuple[tuple[str, float], ...]] = {
+    "consumer_number": (
+        (r"consumer\s*(?:no|number|#)\.?\s*[:\-]?\s*(\d{8,14})", 1.0),
+        (r"customer\s*(?:no|number)\.?\s*[:\-]?\s*(\d{8,14})", 1.0),
+    ),
+    "meter_number": (
+        (r"meter\s*n\s*o\.?\s*[:\-]?\s*([A-Z0-9][A-Z0-9\-]{5,19})", 1.0),
+        (r"meter\s*(?:no|number)\.?\s*[:\-]?\s*([A-Z0-9][A-Z0-9\-]{5,19})", 1.0),
+    ),
+    "billing_month": (
+        (r"month\s*of\s*bill\s*[:\-]?\s*([A-Za-z]{3,9},?\s*\d{2,4})", 1.0),
+        (
+            r"e-?electricity\s*bill\s*[:\-]?\s*"
+            r"([A-Za-z]{3,9}(?:\s*-\s*[A-Za-z]{3,9})?,?\s*\d{2,4})",
+            0.9,
+        ),
+        (
+            r"(?:bill(?:ing)?\s*(?:month|period))\s*[:\-]?\s*"
+            r"([A-Za-z]{3,9}[\s\-/]*\d{2,4}|\d{1,2}[/-]\d{4}|\d{4}-\d{2})",
+            1.0,
+        ),
+    ),
+    "bill_date": (
+        (r"bill\s*date\s*[:\-]?\s*(\d{1,2}[/-]\d{1,2}[/-]\d{2,4})", 1.0),
+    ),
+    "due_date": (
+        (
+            r"(?:last\s*date(?:\s*of\s*payment)?|due\s*date)\s*[:\-]?\s*"
+            r"(\d{1,2}[/-]\d{1,2}[/-]\d{2,4})",
+            1.0,
+        ),
+    ),
+    "units_consumed_kwh": (
+        (rf"total\s+consumption\s*[:\-]?\s*({_NUMBER})", 1.0),
+        (
+            rf"(?:total\s+)?units?\s+(?:consumed|billed|used)\s*[:\-]?\s*({_NUMBER})",
+            1.0,
+        ),
+        (rf"units?\s*[:\-]\s*({_NUMBER})", 0.7),
+    ),
+    "sanctioned_load_kw": (
+        (rf"sanctioned\s*load\s*[:\-]?\s*({_NUMBER})\s*(?:kw|kva)?", 1.0),
+        # Format A consumption detail row, e.g. "T 1 1.1 S 7.0" / "S 1 C 3.3 S 1.00".
+        (r"^[TS]\s+.*?\bS\s+([\d.]+)\s*$", 0.8),
+        # Format B tariff row, e.g. "RGPU F 3.00 0 2467.00".
+        (r"\bRGP[UR]?\s+[A-Z]\s+([\d.]+)", 0.8),
+    ),
+    "tariff_category": (
+        (r"tariff\s*[:\-]?\s*(RGP[UR]?[A-Za-z0-9()\-/ ]{0,20})", 1.0),
+        (r"(?:tariff|category)\s*[:\-]?\s*([A-Za-z0-9()\-/ ]{2,40})", 0.7),
+    ),
+    "fixed_charges_inr": (
+        (rf"fixed\s*(?:chg|charges?|amount)\.?\s*[:\-]?\s*({_NUMBER})", 1.0),
+    ),
+    "fpppa_inr": (
+        (rf"fpppa\s*(?:charges?)?\s*[:\-]?\s*({_NUMBER})", 1.0),
+    ),
+    "electricity_duty_inr": (
+        (rf"electricity\s*duty\s*[:\-]?\s*({_NUMBER})", 1.0),
+        (rf"\bed\s*charges?\s*@\s*[\d.]+\s+({_NUMBER})", 0.9),
+    ),
+    "total_bill_inr": (
+        (rf"total\s*rs\.?\s*\([^)]*\)\s*({_NUMBER})", 1.0),
+        (rf"bill\s*total\s*[:\-]?\s*({_NUMBER})", 1.0),
+        (rf"net\s*total\s*[:\-]?\s*({_NUMBER})", 0.9),
+        (
+            rf"(?:total\s*(?:bill)?\s*(?:amount|payable)?|amount\s*payable)"
+            rf"\s*[:\-]?\s*({_NUMBER})",
+            0.8,
+        ),
+    ),
+}
+
+_DATE_FORMATS: tuple[str, ...] = (
+    "%d/%m/%Y",
+    "%d-%m-%Y",
+    "%d/%m/%y",
+    "%d-%m-%y",
+    "%Y-%m-%d",
+)
+
+_FLOAT_FIELDS = {
+    "units_consumed_kwh",
+    "sanctioned_load_kw",
+    "fixed_charges_inr",
+    "fpppa_inr",
+    "electricity_duty_inr",
+    "total_bill_inr",
+}
+
+
+def _to_float(raw: str) -> float:
+    return float(raw.replace(",", "").strip())
+
+
+def _parse_date(raw: str) -> date:
+    for fmt in _DATE_FORMATS:
+        try:
+            return datetime.strptime(raw.strip(), fmt).date()
+        except ValueError:
+            continue
+    raise ValueError(f"unrecognised date: {raw!r}")
+
+
+def normalize_billing_month(raw: str) -> str:
+    """Normalise a printed billing period to ``YYYY-MM``.
+
+    Accepts ``Oct,26``, ``OCT-NOV,26`` (range: the last month is used),
+    ``Jan-2026``, ``January 2026``, ``01/2026`` and ``2026-01``.
+    """
+    cleaned = re.sub(r"\s+", " ", raw.strip())
+    range_match = re.match(
+        r"([A-Za-z]{3,9})\s*-\s*([A-Za-z]{3,9}),?\s*(\d{2,4})$", cleaned
+    )
+    if range_match:
+        last_month, year = range_match.group(2), range_match.group(3)
+        cleaned = f"{last_month},{year}" if "," in raw else f"{last_month} {year}"
+
+    if re.fullmatch(r"[A-Za-z]{3,9},\d{2}", cleaned):
+        return datetime.strptime(cleaned.title(), "%b,%y").strftime("%Y-%m")
+
+    for candidate in (cleaned, cleaned.title()):
+        for fmt in ("%b,%Y", "%b-%Y", "%b %Y", "%B %Y", "%m/%Y", "%m-%Y", "%Y-%m"):
+            try:
+                return datetime.strptime(candidate, fmt).strftime("%Y-%m")
+            except ValueError:
+                continue
+    raise ValueError(f"unrecognised billing month: {raw!r}")
+
+
+def _billing_period_months(text: str) -> int | None:
+    """Number of months covered, from the meter-reading dates or e-bill range."""
+    reading = re.search(
+        r"from\.?\s*(\d{1,2}[/-][A-Za-z]{3}[/-]\d{2,4})\s*"
+        r"to\.?\s*(\d{1,2}[/-][A-Za-z]{3}[/-]\d{2,4})",
+        text,
+        re.IGNORECASE,
+    )
+    if reading:
+        start = _parse_short_date(reading.group(1))
+        end = _parse_short_date(reading.group(2))
+        months = (end.year - start.year) * 12 + (end.month - start.month) + 1
+        return months if 1 <= months <= 12 else None
+
+    bill_range = re.search(
+        r"e-?electricity\s*bill\s*[:\-]?\s*([A-Za-z]{3,9})\s*-\s*([A-Za-z]{3,9}),?\s*\d{2,4}",
+        text,
+        re.IGNORECASE,
+    )
+    if bill_range:
+        first = datetime.strptime(bill_range.group(1).title(), "%b").month
+        last = datetime.strptime(bill_range.group(2).title(), "%b").month
+        return ((last - first) % 12) + 1
+    return None
+
+
+def _parse_short_date(raw: str) -> date:
+    for fmt in ("%d-%b-%y", "%d-%b-%Y", "%d/%b/%y", "%d/%b/%Y"):
+        try:
+            return datetime.strptime(raw.strip(), fmt).date()
+        except ValueError:
+            continue
+    raise ValueError(f"unrecognised reading date: {raw!r}")
+
+
+def _match_field(text: str, field: str) -> tuple[str, float] | None:
+    for pattern, score in _FIELD_PATTERNS[field]:
+        match = re.search(pattern, text, re.IGNORECASE | re.MULTILINE)
+        if match:
+            return match.group(1).strip(), score
+    return None
+
+
+def _convert(field: str, raw: str) -> object:
+    if field in _FLOAT_FIELDS:
+        return _to_float(raw)
+    if field in ("bill_date", "due_date"):
+        return _parse_date(raw)
+    if field == "billing_month":
+        return normalize_billing_month(raw)
+    return raw
+
+
+def _add_evidence(
+    evidence: dict[str, FieldEvidence],
+    field: str,
+    raw: str,
+    match_score: float,
+    ocr_confidence: float | None,
+    validation_score: float,
+) -> None:
+    evidence[field] = FieldEvidence(
+        field=field,
+        raw_value=raw,
+        confidence=field_confidence(ocr_confidence, match_score, validation_score),
+        match_score=match_score,
+    )
+
+
+def parse_mgvcl_bill_text(
+    text: str, ocr_confidence: float | None = None
+) -> ParsedBill:
+    """Parse one MGVCL bill from text.
+
+    ``ocr_confidence`` is the mean OCR confidence (0-1) when the text came
+    from an image; ``None`` for pasted text or a digital PDF text layer.
+    """
+    if not text or not text.strip():
+        raise ValueError("empty bill text")
+
+    values: dict[str, object] = {}
+    evidence: dict[str, FieldEvidence] = {}
+    for field in _FIELD_PATTERNS:
+        match = _match_field(text, field)
+        if match is None:
+            continue
+        raw, match_score = match
+        try:
+            value = _convert(field, raw)
+        except ValueError:
+            continue
+        values[field] = value
+        if field in _FLOAT_FIELDS:
+            validation_score = 1.0 if in_range(field, float(value)) else 0.0
+        else:
+            validation_score = 1.0
+        _add_evidence(evidence, field, raw, match_score, ocr_confidence, validation_score)
+
+    # Format A meter table: the first "Difference" row is the billed KWH.
+    difference_rows = re.findall(
+        r"^\s*Difference\s+(-?\d+)\s+(-?\d+)(?:\s+(-?\d+))?",
+        text,
+        re.IGNORECASE | re.MULTILINE,
+    )
+    if "units_consumed_kwh" not in values and difference_rows:
+        raw_units = difference_rows[0][0]
+        units = float(raw_units)
+        values["units_consumed_kwh"] = units
+        _add_evidence(
+            evidence,
+            "units_consumed_kwh",
+            raw_units,
+            0.8,
+            ocr_confidence,
+            1.0 if in_range("units_consumed_kwh", units) else 0.0,
+        )
+
+    # Format A generation meter (third difference row) - marks a solar customer.
+    if "Generation Meter" in text and len(difference_rows) >= 3:
+        raw_generation = difference_rows[2][0]
+        generation = float(raw_generation)
+        values["solar_generation_kwh"] = generation
+        _add_evidence(
+            evidence, "solar_generation_kwh", raw_generation, 0.8, ocr_confidence, 1.0
+        )
+
+    period = _billing_period_months(text)
+    if period is not None:
+        values["billing_period_months"] = period
+        _add_evidence(
+            evidence, "billing_period_months", str(period), 0.9, ocr_confidence, 1.0
+        )
+
+    bill = MGVCLBill(**values)
+    return ParsedBill(
+        bill=bill,
+        evidence=evidence,
+        issues=validate_bill(bill),
+        overall_confidence=overall_confidence(evidence),
+        raw_text=text,
+    )
+
+
+__all__ = ["normalize_billing_month", "parse_mgvcl_bill_text"]
