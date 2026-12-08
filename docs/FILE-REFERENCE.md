@@ -39,6 +39,7 @@ No Streamlit, no pandas, no file or network access.
 | `finance.py` | PM Surya Ghar subsidy (F18), monthly net metering (F12), annual savings (F13), payback (F14), NPV (F15), IRR (F16), LCOE (F17), 25-year cash flow with inverter replacement. |
 | `load_shift.py` | Appliance library, shiftable energy (F19-F20), seasonal export estimate (F21), avoided export (F22), value (F23), bill reduction (F24). |
 | `recommend.py` | Panel option library and weighted scoring matrix (F29) with per-factor scores and weakest factor. |
+| `design.py` | Panel-count options (F30), inverter sizing (F31), best-value offset sweep (F32) and the practical advice checklist (F33). |
 
 ## `billing/` - MGVCL bill ingestion
 
@@ -95,6 +96,7 @@ No Streamlit, no pandas, no file or network access.
 | `test_finance.py` | Subsidy tiers, monthly netting cases, payback interpolation, NPV, IRR, inverter replacement, escalation/export sensitivity. |
 | `test_load_shift.py` | Appliance energy, seasonal export, ToU-only value, export arbitrage, bill %, validation. |
 | `test_recommend.py` | Weight sum, ranking, technology-specific scores, shading/albedo effects, roof constraint, invalid inputs. |
+| `test_design.py` | Panel counts and roof fit, inverter sizing, offset sweep, advice rules. |
 | `test_survey.py` | Forms cell parsing, geofence, duplicates, PR metrics, calibration median/CI/default, no-usable-sites error. |
 | `test_pdf_report.py` | PDF is produced, contains the key sections, builds when payback never happens. |
 

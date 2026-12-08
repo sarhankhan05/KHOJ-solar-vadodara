@@ -37,6 +37,10 @@ belong in the code.
 | F27 | Temperature-corrected PR | `PR_temp = PR_snap / (1 + gamma x (T_cell - 25))` | Same; `gamma` from the datasheet | `survey/calibration.py::site_metrics` |
 | F28 | Calibrated PR default | `clamp(median(PR_energy) + 0.03, 0.65, 0.82)` | Project research section 4.3 (+0.02-0.04 for a new system, cap 0.82) | `survey/calibration.py::calibrate` |
 | F29 | Technology match | `match = sum(w_i x s_i)` with weights roof 0.25, budget 0.20, shading 0.15, albedo 0.10, temperature 0.10, degradation 0.10, offset 0.10 | AI research report (weighted matrix) | `core/recommend.py::score_panels` |
+| F30 | Panel count | `N = ceil(S x 1000 / W_module)`; actual DC `N x W / 1000`; roof used `actual DC x m2/kWp` | Standard module sizes (540/550/580/590 Wp) | `core/design.py::module_options` |
+| F31 | Inverter size | `P_ac = smallest standard size >= P_dc / 1.25` | Normal DC/AC ratio 1.1-1.3 for Indian rooftops | `core/design.py::recommend_inverter` |
+| F32 | Best-value offset | Evaluate F15 for each offset in 0.50-1.00 (step 0.05), take the maximum | Derived from F2-F16 | `core/design.py::optimise_offset` |
+| F33 | Practical advice | Conditional rules (shade, roof limit, load, surplus, offset, bifacial, payback) + always-on cleaning/process items | Domain research | `core/design.py::build_advice` |
 
 ## 2. Reference-only formulas (documented, not used for annual yield)
 

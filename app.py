@@ -24,13 +24,28 @@ from core.degradation import (
     get_preset,
     scenario_forecasts,
 )
+from core.design import (
+    OffsetScenarioInput,
+    best_offset_by_npv,
+    build_advice,
+    module_options,
+    optimise_offset,
+    recommend_inverter,
+    recommended_module,
+)
 from core.finance import (
     FinancialAssumptions,
     generation_schedule,
     run_financial_model,
 )
 from core.irradiance import annual_average_psh
-from core.load_shift import APPLIANCES, ApplianceShift, LoadShiftInput, estimate_load_shift
+from core.load_shift import (
+    APPLIANCES,
+    ApplianceShift,
+    LoadShiftInput,
+    annual_export_kwh,
+    estimate_load_shift,
+)
 from core.recommend import RecommendationInput, score_panels
 from core.sizing import SizingInput, size_system
 from core.tariff import bill_breakdown, marginal_rate_inr
@@ -349,6 +364,27 @@ def main() -> None:
     )
     net_25y_gain = economics.final_cumulative_inr - economics.net_capex_inr
 
+    module_choices = module_options(sizing.final_kwp, area_per_kwp, roof_m2)
+    best_module = recommended_module(module_choices)
+    inverter = recommend_inverter(sizing.final_kwp)
+    offset_scenarios = optimise_offset(
+        OffsetScenarioInput(
+            annual_consumption_kwh=annual_consumption,
+            psh=psh,
+            pr=pr,
+            preset=preset,
+            roof_area_m2=roof_m2,
+            area_per_kwp_m2=area_per_kwp,
+            load_kw=effective_load_kw,
+            sanctioned_load_kw=effective_load_kw,
+            cost_per_kwp_inr=capex_per_kwp,
+            export_rate_inr=export_rate,
+            tariff_escalation=escalation_pct / 100.0,
+            discount_rate=discount_pct / 100.0,
+        )
+    )
+    best_offset = best_offset_by_npv(offset_scenarios)
+
     # ---------------- Three answers at a glance ----------------
     summary = st.columns(3)
     summary[0].metric("Recommended system", f"{sizing.final_kwp:.2f} kWp")
@@ -419,6 +455,38 @@ def main() -> None:
                 "in about 4-5 years if your home uses the units, but much slower if "
                 "they are exported at Rs 2.25."
             )
+
+        st.subheader("Hardware to ask for")
+        if best_module is not None:
+            st.markdown(
+                f"**{best_module.panel_count} panels of {best_module.wattage_wp:.0f} Wp** "
+                f"= {best_module.dc_kwp:.2f} kWp, using about "
+                f"{best_module.roof_area_m2:.1f} m2 of roof."
+            )
+        st.table(
+            [
+                {
+                    "Panel size": f"{option.wattage_wp:.0f} Wp",
+                    "Panels": option.panel_count,
+                    "Actual size": f"{option.dc_kwp:.2f} kWp",
+                    "Roof used": f"{option.roof_area_m2:.1f} m2",
+                    "Fits your roof": "Yes" if option.fits_roof else "No",
+                }
+                for option in module_choices
+            ]
+        )
+        hardware = st.columns(2)
+        hardware[0].metric("Inverter size", f"{inverter.ac_kw:.1f} kW")
+        hardware[0].caption(f"DC/AC ratio {inverter.dc_ac_ratio:.2f} (normal 1.1-1.3)")
+        hardware[1].metric(
+            "Panels", f"{best_module.panel_count}" if best_module else "n/a"
+        )
+        hardware[1].caption("Fewest panels that still fit your roof")
+        st.caption(
+            "Panel count = required kWp / panel Wp, rounded up. A higher-Wp panel "
+            "means fewer panels and less roof space. Match the inverter phase "
+            "(1-phase or 3-phase) to your MGVCL connection."
+        )
 
         st.subheader("How much will it make each year?")
         st.caption(
@@ -539,6 +607,36 @@ def main() -> None:
             x="Year",
             y="Net cash position (Rs)",
         )
+
+        st.subheader("How much should you offset?")
+        st.caption(
+            "More panels is not always better money: this re-runs the whole 25-year "
+            "model at each target offset, including the 3 kWp subsidy cap and surplus "
+            "at Rs 2.25."
+        )
+        st.line_chart(
+            {
+                "Target offset (%)": [
+                    scenario.offset * 100 for scenario in offset_scenarios
+                ],
+                "25-year NPV (Rs)": [
+                    scenario.npv_inr for scenario in offset_scenarios
+                ],
+            },
+            x="Target offset (%)",
+            y="25-year NPV (Rs)",
+        )
+        if best_offset is not None:
+            best_payback = (
+                f"{best_offset.payback_years:.1f} years"
+                if best_offset.payback_years is not None
+                else "never"
+            )
+            st.success(
+                f"Best value at about {best_offset.offset:.0%} offset: "
+                f"{best_offset.system_kwp:.1f} kWp, NPV {inr(best_offset.npv_inr)}, "
+                f"payback {best_payback}."
+            )
 
         with st.expander("Advanced financial measures"):
             st.table(
@@ -685,6 +783,36 @@ def main() -> None:
 
     # ======== Tab 5: report ========
     with tab_report:
+        st.subheader("Before you install")
+        monthly_surplus = (
+            annual_export_kwh(
+                base_forecast.first_year_energy_kwh, annual_consumption
+            )
+            / 12.0
+        )
+        advice = build_advice(
+            shading_level=shading_label.lower(),
+            offset=offset,
+            system_kwp=sizing.final_kwp,
+            payback_years=economics.payback_years,
+            monthly_surplus_kwh=monthly_surplus,
+            roof_limited="roof_limited" in sizing.flags,
+            above_sanctioned_load="above_sanctioned_load" in sizing.flags,
+            bifacial=winner.option.bifacial,
+            roof_albedo=albedo_mid,
+        )
+        for priority, heading in (
+            ("high", "Do first"),
+            ("medium", "Worth doing"),
+            ("info", "Good to know"),
+        ):
+            group = [item for item in advice if item.priority == priority]
+            if not group:
+                continue
+            st.markdown(f"**{heading}**")
+            for item in group:
+                st.markdown(f"- **{item.title}** - {item.detail}")
+
         st.subheader("Download your report")
         st.caption(
             "A two-page PDF with your inputs, recommended size, 25-year chart, "

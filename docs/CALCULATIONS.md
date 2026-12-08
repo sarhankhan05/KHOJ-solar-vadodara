@@ -315,7 +315,49 @@ and "what was installed" is a choice, not a label.
 
 ---
 
-## 11. What the model does not claim
+## 11. Hardware recommendations and best-value offset
+
+### Panel count (F30)
+
+```
+N = ceil(S_final x 1000 / W_module)
+actual DC = N x W_module / 1000
+roof used = actual DC x area per kWp
+```
+
+Standard residential sizes are 540, 550, 580 and 590 Wp. Example: 2.80 kWp
+with 580 Wp panels -> `ceil(2800/580) = 5` panels -> 2.90 kWp, about 20.3 m2.
+The app marks the option with the fewest panels that still fits the roof.
+
+### Inverter (F31)
+
+```
+P_ac = smallest standard size >= P_dc / 1.25
+DC/AC = P_dc / P_ac
+```
+
+Standard sizes: 1.5, 2, 2.5, 3, 3.3, 4, 5, 6, 8, 10 kW. Example:
+`2.80 / 1.25 = 2.24 -> 2.5 kW`, DC/AC = 1.12. Match the inverter phase to the
+MGVCL connection.
+
+### Best-value offset (F32)
+
+For each target offset from 50% to 100% (5% steps) the app re-runs the whole
+chain - sizing (F2-F3), 25-year yield (F4-F6), monthly netting, subsidy and
+NPV (F12-F16) - and reports the offset with the highest NPV. This is why
+"install as much as possible" is not automatically the best advice: past the
+3 kWp subsidy cap and into monthly surplus (valued at Rs 2.25), extra capacity
+often lowers NPV.
+
+### Practical advice (F33)
+
+Conditional items fire from the result: shade survey, roof is the limit,
+sanctioned-load increase, likely oversizing, offset above 90%, bifacial on a
+dark roof, long payback. Always-on items cover dry-season cleaning, subsidy
+and net-metering paperwork, keeping nameplate documents, and the fact that a
+grid-tied inverter gives no backup without a battery.
+
+## 12. What the model does not claim
 
 - Hourly load matching or battery dispatch (monthly energy balance only).
 - A measured degradation rate for a specific roof.
@@ -324,7 +366,7 @@ and "what was installed" is a choice, not a label.
 - Guaranteed savings, financing terms, tax or loan interest.
 - Gujarati OCR accuracy: the parser keys off English labels and numerals.
 
-## 12. References
+## 13. References
 
 1. Rahman, T. et al. *Investigation of Degradation of Solar Photovoltaics: A
    Review of Aging Factors, Impacts, and Future Directions toward Sustainable

@@ -6,7 +6,7 @@
 python -m unittest discover -s tests -v
 ```
 
-Current status: **92 tests, 0 failures, 1 skip**. The skip is the
+Current status: **108 tests, 0 failures, 1 skip**. The skipped test is the
 "OCR stack missing" test, which skips itself when Tesseract is installed (as
 it is here).
 
@@ -20,6 +20,7 @@ it is here).
 | `test_finance.py` | 17 | Subsidy tiers, netting, surplus, payback, NPV, IRR, inverter year, sensitivity |
 | `test_load_shift.py` | 12 | Appliance energy, seasonal export, ToU only, export arbitrage, %, validation |
 | `test_recommend.py` | 8 | Weights sum, ranking, per-technology scores, shading/albedo, roof constraint |
+| `test_design.py` | 16 | Panel counts, roof fit, inverter sizes, offset sweep, advice rules |
 | `test_survey.py` | 10 | Forms parsing, geofence, duplicates, PR metrics, calibration |
 | `test_bill_parser.py` | 11 | Both real MGVCL formats, month formats, bad fields |
 | `test_bill_ocr.py` | 6 | PDF round-trip, preprocessing, real OCR read, dependency path |

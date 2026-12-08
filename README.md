@@ -21,6 +21,7 @@ Built with Python and Streamlit by **KHOJ 236 Team**.
 | **Real MGVCL economics** | GERC telescopic slabs, FPPPA + duty, PM Surya Ghar subsidy, billing-cycle net metering, surplus at Rs 2.25 |
 | **Payback & ROI** | Payback year, NPV, IRR, LCOE, cumulative cash position, inverter replacement |
 | **Panel technology advice** | Explainable weighted matrix for Poly / Mono PERC / TOPCon / HJT / Bifacial |
+| **Hardware recommendations** | Panel count for 540-590 Wp modules, inverter size, and the best-value target offset |
 | **Load shifting** | Value of moving appliances into solar hours, honestly priced under net metering |
 | **Bill scanner** | Digital MGVCL PDFs, portal e-bills, pasted text; photo OCR via Tesseract |
 | **PDF report** | Two-page downloadable summary with assumptions and sources |
@@ -70,7 +71,7 @@ The app opens at <http://localhost:8501>.
 python -m unittest discover -s tests -v
 ```
 
-Expected: 92 tests, 1 skipped (the "OCR stack missing" test skips itself when
+Expected: 108 tests, 1 skipped (the "OCR stack missing" test skips itself when
 Tesseract is installed).
 
 ---

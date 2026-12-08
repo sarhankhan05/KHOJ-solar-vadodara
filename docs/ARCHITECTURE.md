@@ -11,7 +11,7 @@
 ┌──────────────────────────▼────────────────────────────────────┐
 │  Engines - core/  (pure Python, no Streamlit, no pandas)       │
 │  units · irradiance · sizing · degradation · tariff ·          │
-│  finance · load_shift · recommend                              │
+│  finance · load_shift · recommend · design                     │
 └──────────────────────────┬────────────────────────────────────┘
                            │
 ┌──────────────────────────▼────────────────────────────────────┐
