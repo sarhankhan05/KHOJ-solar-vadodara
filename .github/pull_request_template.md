@@ -8,9 +8,9 @@
 
 ## How it was tested
 
-- [ ] `python -m unittest discover -s tests -v` passes
+- [ ] `python -m unittest discover -s tests -v` passes (run in `backend/`)
 - [ ] New/updated tests cover the change
-- [ ] Checked by hand in `streamlit run app.py`
+- [ ] Checked by hand in the React app (`npm run dev` in `frontend/`)
 
 ## Checklist
 

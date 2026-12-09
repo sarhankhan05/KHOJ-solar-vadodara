@@ -1,5 +1,7 @@
 # Architecture
 
+> **Layout note:** the Python code now lives in `backend/` (`core/`, `billing/`, `survey/`, `report/`, `config/`, `scripts/`, `tests/`, `app.py`) and the React app in `frontend/`. Paths below are relative to `backend/` unless stated. The JSON API in `backend/api/` is described in [`REACT-FRONTEND.md`](REACT-FRONTEND.md).
+
 ## 1. Shape of the system
 
 ```

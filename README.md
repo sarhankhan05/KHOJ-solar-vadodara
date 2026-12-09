@@ -7,7 +7,8 @@ Instead of the usual generic 3.3 kW recommendation, it sizes a system from
 **your** bill, **your** roof and **your** target offset - then shows what it
 costs, when it pays back, and how long the panels will realistically last.
 
-Built with Python and Streamlit by **KHOJ 236 Team**.
+Built by **KHOJ 236 Team** with a Python engine and API (FastAPI) and a React
+frontend. The original Streamlit app is kept in `backend/app.py`.
 
 ---
 
@@ -35,44 +36,78 @@ monsoon humidity, shading, install quality).
 
 ## Quick start
 
-**Requirements:** Python 3.10 or newer. Tesseract is optional (only for
-photo bills).
+**Requirements:** Python 3.10 or newer and Node.js 18 or newer. Tesseract is
+optional (only for photo bills).
+
+The project is split in two folders:
+
+| Folder | What it is |
+|---|---|
+| `backend/` | The Python engines (`core/`, `billing/`, `survey/`, `report/`), the JSON API (`api/`), the original Streamlit app (`app.py`), tests and scripts |
+| `frontend/` | The React app (Vite). It only shows data and sends inputs; every number comes from the backend |
 
 ```bash
 git clone <your-repo-url>
 cd solar-vadodara
+```
+
+### 1. Start the backend (terminal 1)
+
+```bash
+cd backend
 python -m venv .venv
 ```
 
-Windows:
-
-```bat
-.venv\Scripts\activate
-```
-
-macOS / Linux:
+Windows: `.venv\Scripts\activate`  
+macOS / Linux: `source .venv/bin/activate`
 
 ```bash
-source .venv/bin/activate
+pip install -r requirements-api.txt
+uvicorn api.main:app --reload --port 8000
 ```
 
-Install and run:
+The API docs open at <http://localhost:8000/docs>.
+
+### 2. Start the React frontend (terminal 2)
 
 ```bash
+cd frontend
+npm install
+npm run dev
+```
+
+The app opens at <http://localhost:5173>. Vite forwards `/api` requests to the
+backend on port 8000.
+
+### One-process mode (no Node needed at run time)
+
+```bash
+cd frontend && npm install && npm run build
+cd ../backend && uvicorn api.main:app --port 8000
+```
+
+The backend serves the built React app at <http://localhost:8000>.
+
+### The original Streamlit app
+
+Still available and unchanged:
+
+```bash
+cd backend
 pip install -r requirements.txt
 streamlit run app.py
 ```
 
-The app opens at <http://localhost:8501>.
-
 ### Run the tests
 
 ```bash
+cd backend
 python -m unittest discover -s tests -v
 ```
 
-Expected: 108 tests, 1 skipped (the "OCR stack missing" test skips itself when
-Tesseract is installed).
+Expected: 123 tests, 1 skipped (the "OCR stack missing" test skips itself when
+Tesseract is installed). `tests/test_api.py` also checks that the API shows the
+same numbers as the Streamlit app for the same inputs.
 
 ---
 
@@ -91,6 +126,7 @@ need the Tesseract binary and the Python wrapper (already in
 Then create the project-local language data (English, OSD, Gujarati):
 
 ```bash
+cd backend
 python scripts/setup_tessdata.py
 ```
 
@@ -100,11 +136,13 @@ The app finds Tesseract even when it is not on `PATH`.
 
 ## Optional: rebuild the calibration
 
-`config/calibration.json` is already committed, so the app works out of the
+`backend/config/calibration.json` is already committed, so the app works out of the
 box. To rebuild it you need the Phase 1 survey workbook (not in this repo -
-it contains team and customer data). Put the `.xlsx` in the repo root and run:
+it contains team and customer data). Put the `.xlsx` in the project root (the
+folder that contains `backend/` and `frontend/`) and run:
 
 ```bash
+cd backend
 python scripts/build_calibration.py
 ```
 
@@ -134,28 +172,36 @@ five tabs:
 
 ```
 solar-vadodara/
-├─ app.py                 Streamlit UI
-├─ core/                  pure-Python engines (no UI, no pandas)
-│  ├─ units.py            unit conventions
-│  ├─ irradiance.py       Vadodara monthly PSH (NASA POWER)
-│  ├─ sizing.py           S_demand, S_roof, S_final
-│  ├─ degradation.py      25-year yield and scenarios
-│  ├─ tariff.py           GERC slabs, fixed charges, FPPPA, duty
-│  ├─ finance.py          subsidy, net metering, payback, NPV, IRR, LCOE
-│  ├─ load_shift.py       appliance shifting value
-│  └─ recommend.py        panel technology matrix
-├─ billing/               MGVCL bill ingestion (schema, validation, parser, OCR)
-├─ survey/                Phase 1 survey loader and PR calibration
-├─ report/                PDF report builder
-├─ config/                generated calibration artifact
+├─ backend/
+│  ├─ api/                FastAPI layer for the React app (calls the engines, no formulas)
+│  ├─ app.py              original Streamlit UI (kept)
+│  ├─ core/               pure-Python engines (no UI, no pandas)
+│  │  ├─ units.py            unit conventions
+│  │  ├─ irradiance.py       Vadodara monthly PSH (NASA POWER)
+│  │  ├─ sizing.py           S_demand, S_roof, S_final
+│  │  ├─ degradation.py      25-year yield and scenarios
+│  │  ├─ tariff.py           GERC slabs, fixed charges, FPPPA, duty
+│  │  ├─ finance.py          subsidy, net metering, payback, NPV, IRR, LCOE
+│  │  ├─ load_shift.py       appliance shifting value
+│  │  ├─ recommend.py        panel technology matrix
+│  │  └─ design.py           panel count, inverter, best-value offset, advice
+│  ├─ billing/            MGVCL bill ingestion (schema, validation, parser, OCR)
+│  ├─ survey/             Phase 1 survey loader and PR calibration
+│  ├─ report/             PDF report builder
+│  ├─ config/             generated calibration artifact
+│  ├─ scripts/            calibration, inspection and setup utilities
+│  ├─ tests/              unittest suite (engines, API, Streamlit smoke tests)
+│  ├─ requirements.txt        original dependencies
+│  └─ requirements-api.txt    + FastAPI, uvicorn (for the React app)
+├─ frontend/              React app (Vite)
+│  └─ src/                components, API client, styles
 ├─ docs/                  full documentation
-├─ scripts/               calibration, inspection and setup utilities
-├─ research/              research reports behind the model
-└─ tests/                 unittest suite
+└─ research/              research reports behind the model
 ```
 
 A file-by-file explanation is in
-[`docs/FILE-REFERENCE.md`](docs/FILE-REFERENCE.md).
+[`docs/FILE-REFERENCE.md`](docs/FILE-REFERENCE.md). How the React app and the API
+fit together is in [`docs/REACT-FRONTEND.md`](docs/REACT-FRONTEND.md).
 
 ---
 
@@ -163,6 +209,8 @@ A file-by-file explanation is in
 
 | Document | What it covers |
 |---|---|
+| [`docs/REACT-FRONTEND.md`](docs/REACT-FRONTEND.md) | React app, JSON API endpoints, how to extend them |
+| [`docs/MOBILE-APP.md`](docs/MOBILE-APP.md) | SolarScope phone-first app, setup flow, Capacitor build steps |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Layers, data flow, design decisions |
 | [`docs/FILE-REFERENCE.md`](docs/FILE-REFERENCE.md) | What every file does |
 | [`docs/CALCULATIONS.md`](docs/CALCULATIONS.md) | How everything is calculated, with worked examples |
@@ -178,7 +226,7 @@ A file-by-file explanation is in
 Electricity bills and the survey workbook contain personal data and are
 **not** in this repository. The app processes bills locally, in memory, with
 no cloud OCR and no telemetry. Only the aggregated calibration artifact
-(`config/calibration.json`, with anonymous site IDs) is committed.
+(`backend/config/calibration.json`, with anonymous site IDs) is committed.
 
 See [`docs/DATA-AND-PRIVACY.md`](docs/DATA-AND-PRIVACY.md) and
 [`SECURITY.md`](SECURITY.md).
@@ -187,7 +235,8 @@ See [`docs/DATA-AND-PRIVACY.md`](docs/DATA-AND-PRIVACY.md) and
 
 ## Tech stack
 
-- **Python 3.10+**, Streamlit
+- **Python 3.10+**, FastAPI + uvicorn (API), Streamlit (original UI, kept)
+- **React 18**, Vite, Recharts (frontend)
 - pandas / numpy / openpyxl (survey ingestion)
 - Pydantic v2 (bill schema)
 - pdfplumber (PDF bills), OpenCV + Pillow + pytesseract/Tesseract (photo OCR)

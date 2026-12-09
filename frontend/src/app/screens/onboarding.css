@@ -1,0 +1,18 @@
+.onb { background: linear-gradient(180deg, var(--sky) 0%, var(--paper) 38%); }
+.onb-top { display: flex; align-items: center; gap: 0.8rem; padding: calc(0.8rem + var(--safe-top)) 1rem 0.4rem; }
+.onb-progress { position: relative; flex: 1; height: 44px; display: grid; align-items: center; }
+.onb-progress .track { height: 10px; background: #fff; border-radius: 99px; box-shadow: inset 0 0 0 2px var(--line); overflow: hidden; }
+.onb-progress .fill { height: 100%; background: linear-gradient(90deg, var(--panel), #4d94f0); border-radius: 99px; transition: width 0.4s cubic-bezier(0.3, 0.8, 0.3, 1); }
+.onb-progress .sun { position: absolute; top: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fffbe6, var(--sun) 60%, var(--sun-deep)); box-shadow: 0 0 0 5px rgba(255, 184, 28, 0.28); transition: left 0.4s cubic-bezier(0.3, 0.8, 0.3, 1); }
+.onb-count { font-family: var(--font-head); font-weight: 700; color: var(--ink-soft); min-width: 2.6rem; text-align: right; }
+.onb-main { flex: 1; padding: 1rem 1.1rem 1.5rem; }
+.onb-main.fwd { animation: slideF 0.3s ease; }
+.onb-main.back { animation: slideB 0.3s ease; }
+@keyframes slideF { from { opacity: 0; transform: translateX(28px); } }
+@keyframes slideB { from { opacity: 0; transform: translateX(-28px); } }
+.lead { font-size: 1.1rem; }
+.onb-foot { position: sticky; bottom: 0; padding: 0.8rem 1.1rem calc(0.8rem + var(--safe-bottom)); background: linear-gradient(180deg, rgba(255, 253, 247, 0), var(--paper) 30%); }
+.bigtext { width: 100%; min-height: 64px; font-family: var(--font-head); font-weight: 700; font-size: 1.8rem; color: var(--night); padding: 0.4rem 1rem; border: 3px solid var(--line); border-radius: 18px; background: #fff; }
+.bigtext:focus { outline: none; border-color: var(--panel); }
+.review-row { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding-top: 0.5rem; padding-bottom: 0.5rem; }
+.review-val { font-family: var(--font-head); font-weight: 700; font-size: 1.35rem; color: var(--night); }

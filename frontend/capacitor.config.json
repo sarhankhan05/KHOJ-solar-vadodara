@@ -1,0 +1,10 @@
+{
+  "appId": "com.solarscope.app",
+  "appName": "SolarScope",
+  "webDir": "dist",
+  "backgroundColor": "#0e2247",
+  "plugins": {
+    "SplashScreen": { "launchAutoHide": false, "backgroundColor": "#030816" },
+    "StatusBar": { "style": "DARK", "backgroundColor": "#0e2247" }
+  }
+}

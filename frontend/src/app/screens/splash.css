@@ -1,0 +1,145 @@
+/* Splash timeline (seconds from launch):
+   dawn 0-3.5  |  ray meets panel 2.7-7.0  |  power 6.1-8.7  |  logo 7.9-end
+   Each later scene sets --t0 to its own start so inner delays are local. */
+.splash {
+  position: fixed; inset: 0; z-index: 50; overflow: hidden; background: #030816;
+  font-family: 'Baloo 2', 'Baloo Bhai 2', system-ui, sans-serif;
+}
+.scene { position: absolute; inset: 0; }
+.scene > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* Scene crossfades */
+.sceneA { animation: fadeOut 0.9s ease 2.8s forwards; }
+.sceneB { opacity: 0; animation: fadeIn 0.9s ease 2.7s forwards, fadeOut 0.9s ease 6.2s forwards; }
+.sceneC { opacity: 0; animation: fadeIn 0.9s ease 6.1s forwards, fadeOut 0.8s ease 8.0s forwards; }
+.sceneD { opacity: 0; animation: fadeIn 0.9s ease 7.9s forwards; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+
+.vignette {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(2, 6, 20, 0.55) 100%);
+}
+.vignette.light { background: radial-gradient(ellipse at 50% 50%, transparent 62%, rgba(10, 30, 60, 0.28) 100%); }
+
+/* ---- Scene A: dawn ---- */
+.sceneA > svg { animation: slowZoom 3.6s ease-out both; transform-origin: 55% 70%; }
+@keyframes slowZoom { from { transform: scale(1); } to { transform: scale(1.1); } }
+.stars circle { opacity: 0; animation: twinkle 2.4s ease-in-out infinite alternate, starsOut 2.4s ease 0.4s forwards; }
+@keyframes twinkle { from { opacity: 0.25; } to { opacity: 1; } }
+@keyframes starsOut { to { opacity: 0 !important; } }
+.sunRise { animation: rise 3s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes rise { from { transform: translateY(170px); } to { transform: translateY(0); } }
+.godrays { transform-origin: 215px 560px; animation: sway 6s ease-in-out infinite alternate; }
+@keyframes sway { from { transform: rotate(-4deg); opacity: 0.7; } to { transform: rotate(4deg); opacity: 1; } }
+.clouds { animation: drift 8s linear both; }
+@keyframes drift { from { transform: translateX(-14px); } to { transform: translateX(22px); } }
+.windows { animation: lightsOut 2.6s ease 0.6s forwards; }
+@keyframes lightsOut { to { opacity: 0; } }
+
+/* ---- Scene B: sunlight on a real panel photo ---- */
+/* One smooth sequence, no flicker: the picture warms up, a ray travels from the sun
+   to the glass, a pool of light settles on the cells and one highlight glides across. */
+.sceneB .photo { position: absolute; inset: 0; overflow: hidden; background: #3b2a45; }
+.sceneB .photo img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%;
+  transform-origin: 66% 36%; filter: brightness(0.62) saturate(0.9) contrast(1.02);
+  animation: photoPush 4.6s cubic-bezier(0.25, 0.1, 0.25, 1) var(--t0) both, photoWarm 3.2s ease-in-out calc(var(--t0) + 0.9s) forwards;
+}
+@keyframes photoPush { from { transform: scale(1); } to { transform: scale(1.1); } }
+@keyframes photoWarm { to { filter: brightness(1.04) saturate(1.1) contrast(1.04); } }
+.sceneB .skyglow {
+  position: absolute; inset: 0; mix-blend-mode: screen; opacity: 0;
+  background: radial-gradient(ellipse 70% 38% at 92% 0%, rgba(255, 226, 160, 0.9), rgba(255, 190, 110, 0.35) 45%, rgba(255, 170, 90, 0) 72%);
+  animation: glowIn 2.2s ease-out calc(var(--t0) + 0.1s) forwards;
+}
+@keyframes glowIn { to { opacity: 1; } }
+.sceneB .shaft {
+  position: absolute; top: -4%; left: 92%; height: 66vh; transform-origin: 50% 0; mix-blend-mode: screen; pointer-events: none;
+  transform: translateX(-50%) rotate(20deg) scaleY(0); opacity: 0;
+  animation: shaftRun 1.5s cubic-bezier(0.45, 0, 0.25, 1) calc(var(--t0) + 0.5s) forwards;
+}
+.sceneB .shaft.wide { width: 34vw; filter: blur(16px); background: linear-gradient(180deg, rgba(255, 238, 190, 0.55), rgba(255, 220, 150, 0.32) 60%, rgba(255, 210, 140, 0.05)); }
+.sceneB .shaft.core { width: 9vw; filter: blur(5px); background: linear-gradient(180deg, rgba(255, 252, 235, 0.95), rgba(255, 246, 215, 0.65) 70%, rgba(255, 240, 200, 0.2)); animation-delay: calc(var(--t0) + 0.6s); }
+@keyframes shaftRun { to { transform: translateX(-50%) rotate(20deg) scaleY(1); opacity: 1; } }
+.sceneB .pool {
+  position: absolute; left: 61%; top: 41%; width: 120vw; height: 120vw; translate: -50% -50%; mix-blend-mode: screen; opacity: 0; transform: scale(0.35);
+  background: radial-gradient(circle, rgba(255, 252, 238, 0.95) 0%, rgba(255, 232, 170, 0.6) 14%, rgba(140, 190, 255, 0.22) 36%, rgba(80, 140, 255, 0) 62%);
+  animation: poolIn 2.4s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--t0) + 1.6s) forwards;
+}
+@keyframes poolIn { to { opacity: 0.85; transform: scale(1); } }
+.sceneB .sweep {
+  position: absolute; top: -10%; bottom: -10%; left: -45%; width: 38%; mix-blend-mode: screen; opacity: 0; transform: skewX(-22deg);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 244, 220, 0.38), rgba(255, 255, 255, 0));
+  animation: sweepGo 1.9s ease-in-out calc(var(--t0) + 2.0s) forwards;
+}
+@keyframes sweepGo { 0% { left: -45%; opacity: 0; } 20% { opacity: 1; } 80% { opacity: 1; } 100% { left: 115%; opacity: 0; } }
+
+/* ---- Scene C: power ---- */
+.pullback { animation: pull 3.2s ease-out both; animation-delay: var(--t0); transform-origin: 50% 60%; }
+@keyframes pull { from { transform: scale(1.2); } to { transform: scale(1); } }
+.glint { animation: glint 1.8s ease-in-out infinite; }
+@keyframes glint { 0%, 100% { opacity: 0; } 40% { opacity: 0.5; } }
+.winOn { opacity: 0.12; animation: winOn 0.7s ease forwards; }
+@keyframes winOn { to { opacity: 1; } }
+.winGlow { opacity: 0; animation: winGlow 1.2s ease forwards; }
+@keyframes winGlow { to { opacity: 0.55; } }
+.wireGlow { stroke-dasharray: 4 6; animation: dashFlow 0.8s linear infinite; }
+@keyframes dashFlow { to { stroke-dashoffset: -20; } }
+.meterPulse { animation: pulse 1s ease-in-out infinite alternate; }
+@keyframes pulse { from { opacity: 0.35; } to { opacity: 1; } }
+
+/* ---- Scene D: SolarScope ---- */
+.sceneD { display: grid; place-items: center; background: radial-gradient(ellipse at 50% 42%, #153a74 0%, #0a1f45 45%, #030816 100%); }
+.logoGlow {
+  position: absolute; width: 130vmin; height: 130vmin; left: 50%; top: 42%; translate: -50% -50%;
+  background: radial-gradient(circle, rgba(255, 196, 90, 0.26) 0%, rgba(255, 196, 90, 0) 62%);
+  animation: glowPulse 3s ease-in-out infinite alternate;
+}
+@keyframes glowPulse { from { opacity: 0.7; transform: scale(0.96); } to { opacity: 1; transform: scale(1.04); } }
+.logoStack { position: relative; display: grid; justify-items: center; gap: 0.2rem; text-align: center; padding: 0 1.5rem; }
+.logoMark { width: 150px; height: 150px; overflow: visible; }
+.lmCellShape { stroke-dasharray: 340; stroke-dashoffset: 340; animation: draw 1s ease forwards; animation-delay: calc(var(--t0) + 0.1s); fill-opacity: 0; }
+@keyframes draw { to { stroke-dashoffset: 0; fill-opacity: 1; } }
+.lmLines { opacity: 0; animation: fadeIn 0.6s ease forwards; animation-delay: calc(var(--t0) + 0.7s); }
+.lmSun { transform-box: fill-box; transform-origin: center; transform: scale(0); animation: sunPop 0.7s cubic-bezier(0.2, 1.4, 0.4, 1) forwards; animation-delay: calc(var(--t0) + 0.55s); }
+@keyframes sunPop { to { transform: scale(1); } }
+.lmRays { opacity: 0; transform-origin: 104px 36px; animation: raysIn 0.9s ease forwards, spin 14s linear infinite; animation-delay: calc(var(--t0) + 0.8s), calc(var(--t0) + 0.8s); }
+@keyframes raysIn { to { opacity: 1; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+.lmGlow { opacity: 0; animation: fadeIn 0.9s ease forwards; animation-delay: calc(var(--t0) + 0.6s); }
+
+.wordmark {
+  margin: 0.3rem 0 0; font-weight: 800; font-size: clamp(2.6rem, 14vw, 4.2rem); line-height: 1.05;
+  letter-spacing: -0.01em; display: flex;
+}
+.wordmark span {
+  display: inline-block; opacity: 0; transform: translateY(0.5em);
+  background: linear-gradient(100deg, #ffffff 30%, #ffe08a 50%, #ffffff 70%); background-size: 240% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: letterUp 0.55s cubic-bezier(0.2, 0.9, 0.3, 1) forwards, shine 2.6s ease-in-out infinite;
+}
+@keyframes letterUp { to { opacity: 1; transform: none; } }
+@keyframes shine { 0% { background-position: 120% 0; } 60%, 100% { background-position: -40% 0; } }
+.tagline {
+  margin: 0.4rem 0 0; color: #cfe3ff; font-size: 1.15rem; font-weight: 500; max-width: 20rem;
+  opacity: 0; animation: fadeIn 0.8s ease forwards; animation-delay: calc(var(--t0) + 1.35s);
+}
+
+.skip {
+  position: absolute; right: max(1rem, env(safe-area-inset-right)); bottom: max(1.2rem, env(safe-area-inset-bottom));
+  z-index: 3; font: inherit; font-weight: 600; font-size: 1.05rem; color: #fff; cursor: pointer;
+  background: rgba(8, 20, 48, 0.55); border: 1.5px solid rgba(255, 255, 255, 0.55);
+  border-radius: 999px; padding: 0.55rem 1.3rem; min-height: 48px; min-width: 48px;
+  backdrop-filter: blur(6px);
+  opacity: 0; animation: fadeIn 0.5s ease 0.9s forwards;
+}
+.skip:focus-visible { outline: 3px solid #ffd25a; outline-offset: 2px; }
+
+/* Reduced motion: the finished logo only. */
+.splash.reduced .sceneD { opacity: 1; animation: none; }
+.splash.reduced .wordmark span, .splash.reduced .tagline, .splash.reduced .lmCellShape,
+.splash.reduced .lmLines, .splash.reduced .lmSun, .splash.reduced .lmRays, .splash.reduced .lmGlow {
+  animation: none; opacity: 1; transform: none; stroke-dashoffset: 0; fill-opacity: 1; background-position: 50% 0;
+}
+@media (prefers-reduced-motion: reduce) { .godrays, .logoGlow { animation: none; } }

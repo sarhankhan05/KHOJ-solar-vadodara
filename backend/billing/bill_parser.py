@@ -139,6 +139,79 @@ _FLOAT_FIELDS = {
 }
 
 
+
+# ---------------------------------------------------------------------------
+# OCR clean-up: fix the mistakes Tesseract makes on bill photos before matching.
+# ---------------------------------------------------------------------------
+
+#: Words the patterns rely on. A token one typo away from one of these is repaired.
+_LABEL_WORDS: tuple[str, ...] = (
+    "consumption", "sanctioned", "difference", "electricity", "consumer", "customer",
+    "charges", "generation", "payment", "reading", "present", "tariff", "amount",
+    "billing", "payable", "reactive", "provisional", "average",
+)
+
+#: Real words that sit one letter from a label ("Consumed" vs "Consumer"): never "repair" these.
+_REAL_WORDS = frozenset(
+    {"consumed", "charged", "generated", "payments", "readings", "presents", "amounts",
+     "averages", "tariffs", "billings", "consumes", "customers", "consumers"}
+)
+
+_CONFUSABLE_DIGITS = str.maketrans({"O": "0", "o": "0", "I": "1", "l": "1", "|": "1"})
+_DIGITISH = re.compile(r"[0-9OoIl|]+(?:[.,][0-9OoIl|]+)?")
+
+
+def _edit_distance_le1(a: str, b: str) -> bool:
+    """True when strings differ by at most one insert, delete or substitution."""
+    if a == b:
+        return True
+    if abs(len(a) - len(b)) > 1:
+        return False
+    if len(a) == len(b):
+        return sum(x != y for x, y in zip(a, b)) <= 1
+    short, long_ = (a, b) if len(a) < len(b) else (b, a)
+    i = j = 0
+    skipped = False
+    while i < len(short) and j < len(long_):
+        if short[i] == long_[j]:
+            i += 1
+            j += 1
+        elif skipped:
+            return False
+        else:
+            skipped = True
+            j += 1
+    return True
+
+
+def _repair_token(token: str) -> str:
+    stripped = token.rstrip(".,:;")
+    tail = token[len(stripped):]
+    # Digits read as letters: "1O5" -> "105", "l23" -> "123". Needs a real digit present.
+    if (
+        _DIGITISH.fullmatch(stripped)
+        and re.search(r"\d", stripped)
+        and re.search(r"[OoIl|]", stripped)
+    ):
+        return stripped.translate(_CONFUSABLE_DIGITS) + tail
+    # Label words one character off: "Consumptlon" -> "Consumption".
+    if stripped.isalpha() and len(stripped) >= 7:
+        low = stripped.lower()
+        if low not in _LABEL_WORDS and low not in _REAL_WORDS:
+            for word in _LABEL_WORDS:
+                if abs(len(word) - len(low)) <= 1 and _edit_distance_le1(low, word):
+                    return (word.capitalize() if stripped[0].isupper() else word) + tail
+    return token
+
+
+def clean_ocr_text(text: str) -> str:
+    """Repair common OCR slips (O/0, l/1, one-letter typos in labels). Idempotent."""
+    cleaned_lines = []
+    for line in text.splitlines():
+        cleaned_lines.append(re.sub(r"\S+", lambda m: _repair_token(m.group(0)), line))
+    return "\n".join(cleaned_lines)
+
+
 def _to_float(raw: str) -> float:
     return float(raw.replace(",", "").strip())
 
@@ -213,6 +286,39 @@ def _parse_short_date(raw: str) -> date:
     raise ValueError(f"unrecognised reading date: {raw!r}")
 
 
+def _load_from_header_row(text: str) -> tuple[str, float] | None:
+    """Format A: the row under the ``H.P/K.W`` header, e.g. ``T 1 1.1 S 7.0``.
+
+    Used when the label-anchored patterns missed it (OCR glued the row or lost
+    the "S"). Takes the last decimal number on that row and keeps it only when
+    it is a plausible load.
+    """
+    lines = text.splitlines()
+    for index, line in enumerate(lines):
+        if re.search(r"h\.?\s*p\s*/\s*k\.?\s*w", line, re.IGNORECASE):
+            for follower in lines[index + 1 : index + 4]:
+                # "T11.1S85": the decimal point was lost but the "S" survived.
+                lost_point = re.search(r"[S5]\s*(\d{2,3})\s*$", follower.strip(), re.IGNORECASE)
+                if lost_point and "." not in lost_point.group(1):
+                    digits = lost_point.group(1)
+                    # The bill always prints the load with a decimal point (7.0, 1.00),
+                    # so a bare 2-3 digit run lost its point: 85 -> 8.5, 20 -> 2.0,
+                    # 120 -> 12.0, 100 / 300 -> 1.00 / 3.00.
+                    divisor = 100.0 if digits.endswith("00") else 10.0
+                    candidate = float(digits) / divisor
+                    if in_range("sanctioned_load_kw", candidate):
+                        return f"{candidate:g}", 0.45
+                numbers = re.findall(r"\d+\.\d{1,2}|\d+", follower)
+                if len(numbers) < 2:
+                    continue
+                last = numbers[-1]
+                if re.fullmatch(r"\d{1,2}(?:\.\d{1,2})?", last) and in_range(
+                    "sanctioned_load_kw", float(last)
+                ):
+                    return last, 0.6
+    return None
+
+
 def _match_field(text: str, field: str) -> tuple[str, float] | None:
     for pattern, score in _FIELD_PATTERNS[field]:
         match = re.search(pattern, text, re.IGNORECASE | re.MULTILINE)
@@ -257,6 +363,7 @@ def parse_mgvcl_bill_text(
     """
     if not text or not text.strip():
         raise ValueError("empty bill text")
+    text = clean_ocr_text(text)
 
     values: dict[str, object] = {}
     evidence: dict[str, FieldEvidence] = {}
@@ -304,6 +411,21 @@ def parse_mgvcl_bill_text(
             evidence, "solar_generation_kwh", raw_generation, 0.8, ocr_confidence, 1.0
         )
 
+    if "sanctioned_load_kw" not in values:
+        row_load = _load_from_header_row(text)
+        if row_load is not None:
+            raw_load, score = row_load
+            load = float(raw_load)
+            values["sanctioned_load_kw"] = load
+            _add_evidence(
+                evidence,
+                "sanctioned_load_kw",
+                raw_load,
+                score,
+                ocr_confidence,
+                1.0 if in_range("sanctioned_load_kw", load) else 0.0,
+            )
+
     period = _billing_period_months(text)
     if period is not None:
         values["billing_period_months"] = period
@@ -321,4 +443,4 @@ def parse_mgvcl_bill_text(
     )
 
 
-__all__ = ["normalize_billing_month", "parse_mgvcl_bill_text"]
+__all__ = ["clean_ocr_text", "normalize_billing_month", "parse_mgvcl_bill_text"]

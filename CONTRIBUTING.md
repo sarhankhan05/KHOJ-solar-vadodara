@@ -26,13 +26,16 @@ source .venv/bin/activate
 Then:
 
 ```bash
-pip install -r requirements.txt
+cd backend
+pip install -r requirements-api.txt
 python -m unittest discover -s tests -v
-streamlit run app.py
+uvicorn api.main:app --reload --port 8000   # API
+# in a second terminal:
+cd frontend && npm install && npm run dev      # React app
 ```
 
 Photo OCR is optional. Install Tesseract for your OS (see the README) and run
-`python scripts/setup_tessdata.py` to set up the local language data.
+`python scripts/setup_tessdata.py` (from `backend/`) to set up the local language data.
 
 ## What you may and may not commit
 
@@ -51,7 +54,7 @@ and tell the team.
 2. Create a branch: `feature/bill-parser`, `fix/payback-rounding`, `docs/architecture`.
 3. Make a small, focused change.
 4. Add or update tests.
-5. Run the whole suite: `python -m unittest discover -s tests -v`.
+5. Run the whole suite from `backend/`: `python -m unittest discover -s tests -v`.
 6. Update the docs if behaviour, a formula, a tariff or a data field changed.
 7. Open a pull request using the template.
 

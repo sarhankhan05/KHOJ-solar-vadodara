@@ -1,0 +1,6 @@
+# Everything needed to run the React-facing API (and its tests).
+-r requirements.txt
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9
+httpx>=0.27

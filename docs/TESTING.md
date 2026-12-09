@@ -3,6 +3,7 @@
 ## Run everything
 
 ```bash
+cd backend
 python -m unittest discover -s tests -v
 ```
 
@@ -26,6 +27,7 @@ it is here).
 | `test_bill_ocr.py` | 6 | PDF round-trip, preprocessing, real OCR read, dependency path |
 | `test_pdf_report.py` | 2 | Report builds and contains its sections |
 | `test_app.py` | 2 | Streamlit renders; changing the offset changes the recommendation |
+| `test_api.py` | 15 | JSON API: same numbers as the Streamlit app, input validation, PDF, bill scan |
 
 ## Kinds of tests
 
