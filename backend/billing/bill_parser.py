@@ -58,10 +58,15 @@ _FIELD_PATTERNS: dict[str, tuple[tuple[str, float], ...]] = {
         (r"meter\s*(?:no|number)\.?\s*[:\-]?\s*([A-Z0-9][A-Z0-9\-]{5,19})", 1.0),
     ),
     "billing_month": (
-        (r"month\s*of\s*bill\s*[:\-]?\s*([A-Za-z]{3,9},?\s*\d{2,4})", 1.0),
+        (r"month\s*of\s*bill\s*[:\-]?\s*([A-Za-z]{3,9}[,\s\-]+[A-Za-z]{3,9},?\s*\d{2,4}|[A-Za-z]{3,9},?\s*\d{2,4})", 1.0),
         (
             r"e-?electricity\s*bill\s*[:\-]?\s*"
-            r"([A-Za-z]{3,9}(?:\s*-\s*[A-Za-z]{3,9})?,?\s*\d{2,4})",
+            r"([A-Za-z]{3,9}(?:[,\s]*-\s*[A-Za-z]{3,9})?,?\s*\d{2,4})",
+            0.9,
+        ),
+        (
+            r"(?:બીલ\s*નો\s*માસ|માસ)\s*[:\-]?\s*"
+            r"([A-Za-z]{3,9}(?:[,\s]*-\s*[A-Za-z]{3,9})?,?\s*\d{2,4})",
             0.9,
         ),
         (
@@ -69,6 +74,7 @@ _FIELD_PATTERNS: dict[str, tuple[tuple[str, float], ...]] = {
             r"([A-Za-z]{3,9}[\s\-/]*\d{2,4}|\d{1,2}[/-]\d{4}|\d{4}-\d{2})",
             1.0,
         ),
+        (r"\b([A-Za-z]{3},?\s*-\s*[A-Za-z]{3},?\s*\d{2,4})\b", 0.8),
     ),
     "bill_date": (
         (r"bill\s*date\s*[:\-]?\s*(\d{1,2}[/-]\d{1,2}[/-]\d{2,4})", 1.0),
@@ -86,13 +92,15 @@ _FIELD_PATTERNS: dict[str, tuple[tuple[str, float], ...]] = {
             rf"(?:total\s+)?units?\s+(?:consumed|billed|used)\s*[:\-]?\s*({_NUMBER})",
             1.0,
         ),
+        (rf"(?:ખરેખર\s*કુલ\s*વપરાશ|કુલ\s*વપરાશ|વપરાશ)\s*[:\-]?\s*({_NUMBER})", 0.85),
         (rf"units?\s*[:\-]\s*({_NUMBER})", 0.7),
     ),
     "sanctioned_load_kw": (
         (rf"sanctioned\s*load\s*[:\-]?\s*({_NUMBER})\s*(?:kw|kva)?", 1.0),
+        (rf"(?:હો\.?\s*પા\.?\s*/\s*કિ\.?\s*વો\.?|કિ\.?\s*વો\.?)\s*[:\-]?\s*([\d.]+)", 0.85),
         # Format A consumption detail row, e.g. "T 1 1.1 S 7.0" / "S 1 C 3.3 S 1.00".
         (r"^[TS]\s+.*?\bS\s+([\d.]+)\s*$", 0.8),
-        # Format B tariff row, e.g. "RGPU F 3.00 0 2467.00".
+        # Format B tariff row, e.g. "RGPU F 3.00 0 2467.00" or Gujarati spot "RGPU B 6.5".
         (r"\bRGP[UR]?\s+[A-Z]\s+([\d.]+)", 0.8),
     ),
     "tariff_category": (
@@ -104,6 +112,7 @@ _FIELD_PATTERNS: dict[str, tuple[tuple[str, float], ...]] = {
     ),
     "fpppa_inr": (
         (rf"fpppa\s*(?:charges?)?\s*[:\-]?\s*({_NUMBER})", 1.0),
+        (rf"\bfuel\s*(?:chg|charges?)\.?\s*(?:@\s*[\d.]+\s+)?({_NUMBER})", 0.9),
     ),
     "electricity_duty_inr": (
         (rf"electricity\s*duty\s*[:\-]?\s*({_NUMBER})", 1.0),
@@ -233,7 +242,7 @@ def normalize_billing_month(raw: str) -> str:
     """
     cleaned = re.sub(r"\s+", " ", raw.strip())
     range_match = re.match(
-        r"([A-Za-z]{3,9})\s*-\s*([A-Za-z]{3,9}),?\s*(\d{2,4})$", cleaned
+        r"([A-Za-z]{3,9})[,\s]*-\s*([A-Za-z]{3,9}),?\s*(\d{2,4})$", cleaned
     )
     if range_match:
         last_month, year = range_match.group(2), range_match.group(3)
@@ -251,8 +260,11 @@ def normalize_billing_month(raw: str) -> str:
     raise ValueError(f"unrecognised billing month: {raw!r}")
 
 
+_MONTH_ABBR = r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)"
+
+
 def _billing_period_months(text: str) -> int | None:
-    """Number of months covered, from the meter-reading dates or e-bill range."""
+    """Number of months covered, from reading dates, bill month range, or history."""
     reading = re.search(
         r"from\.?\s*(\d{1,2}[/-][A-Za-z]{3}[/-]\d{2,4})\s*"
         r"to\.?\s*(\d{1,2}[/-][A-Za-z]{3}[/-]\d{2,4})",
@@ -266,14 +278,37 @@ def _billing_period_months(text: str) -> int | None:
         return months if 1 <= months <= 12 else None
 
     bill_range = re.search(
-        r"e-?electricity\s*bill\s*[:\-]?\s*([A-Za-z]{3,9})\s*-\s*([A-Za-z]{3,9}),?\s*\d{2,4}",
+        rf"\b({_MONTH_ABBR})[,\s]*[-–—/]\s*({_MONTH_ABBR})\b",
         text,
         re.IGNORECASE,
     )
     if bill_range:
-        first = datetime.strptime(bill_range.group(1).title(), "%b").month
-        last = datetime.strptime(bill_range.group(2).title(), "%b").month
-        return ((last - first) % 12) + 1
+        try:
+            first = datetime.strptime(bill_range.group(1).title(), "%b").month
+            last = datetime.strptime(bill_range.group(2).title(), "%b").month
+            return ((last - first) % 12) + 1
+        except ValueError:
+            pass
+
+    # MGVCL Format B "Last Three Month Units" row lists 3 past billing months
+    # (e.g. "Month May Jul Sep"): consecutive 2-month gaps indicate bi-monthly billing.
+    history_row = re.search(
+        rf"\bMonth\s+({_MONTH_ABBR})\s+({_MONTH_ABBR})\s+({_MONTH_ABBR})\b",
+        text,
+        re.IGNORECASE,
+    )
+    if history_row:
+        try:
+            months = [
+                datetime.strptime(history_row.group(k).title(), "%b").month
+                for k in (1, 2, 3)
+            ]
+            step1 = (months[1] - months[0]) % 12
+            step2 = (months[2] - months[1]) % 12
+            if step1 == step2 and 1 <= step1 <= 3:
+                return step1
+        except ValueError:
+            pass
     return None
 
 
@@ -312,7 +347,7 @@ def _load_from_header_row(text: str) -> tuple[str, float] | None:
                 if len(numbers) < 2:
                     continue
                 last = numbers[-1]
-                if re.fullmatch(r"\d{1,2}(?:\.\d{1,2})?", last) and in_range(
+                if re.fullmatch(r"\d{1,2}\.\d{1,2}", last) and in_range(
                     "sanctioned_load_kw", float(last)
                 ):
                     return last, 0.6
@@ -383,6 +418,44 @@ def parse_mgvcl_bill_text(
             validation_score = 1.0
         _add_evidence(evidence, field, raw, match_score, ocr_confidence, validation_score)
 
+    # Format B Reading Difference cross-check: on some MGVCL portal e-bills,
+    # "Total Consumption" prints a larger cumulative figure while "Reading Difference"
+    # is the true billed kWh matching Bill Total and Fuel Charges.
+    reading_diff = re.search(
+        r"^\s*Reading\s+Difference\s+(-?\d+)\b",
+        text,
+        re.IGNORECASE | re.MULTILINE,
+    )
+    if reading_diff:
+        diff_units = float(reading_diff.group(1))
+        if 0 < diff_units <= 5_000.0:
+            cur_units = values.get("units_consumed_kwh")
+            total_bill = values.get("total_bill_inr")
+            diff_rate_ok = (
+                not isinstance(total_bill, float)
+                or total_bill <= 0
+                or 2.0 <= total_bill / diff_units <= 20.0
+            )
+            cur_implausible = (
+                cur_units is None
+                or not in_range("units_consumed_kwh", float(cur_units))
+                or (
+                    isinstance(total_bill, float)
+                    and float(cur_units) > 0
+                    and total_bill / float(cur_units) < 2.0
+                )
+            )
+            if cur_implausible and diff_rate_ok:
+                values["units_consumed_kwh"] = diff_units
+                _add_evidence(
+                    evidence,
+                    "units_consumed_kwh",
+                    reading_diff.group(1),
+                    0.9,
+                    ocr_confidence,
+                    1.0,
+                )
+
     # Format A meter table: the first "Difference" row is the billed KWH.
     difference_rows = re.findall(
         r"^\s*Difference\s+(-?\d+)\s+(-?\d+)(?:\s+(-?\d+))?",
@@ -427,6 +500,16 @@ def parse_mgvcl_bill_text(
             )
 
     period = _billing_period_months(text)
+    if (
+        period is None
+        and "fixed_charges_inr" in values
+        and "sanctioned_load_kw" in values
+    ):
+        from core.tariff import DEFAULT_TARIFF, fixed_charge_inr
+
+        one_month_fixed = fixed_charge_inr(float(values["sanctioned_load_kw"]), DEFAULT_TARIFF)
+        if one_month_fixed > 0 and abs(float(values["fixed_charges_inr"]) - 2.0 * one_month_fixed) <= 1.0:
+            period = 2
     if period is not None:
         values["billing_period_months"] = period
         _add_evidence(

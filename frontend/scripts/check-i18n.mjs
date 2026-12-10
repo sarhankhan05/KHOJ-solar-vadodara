@@ -3,9 +3,9 @@
 // Run with: npm run check:i18n
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const root = new URL('../src/app/', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
+const root = fileURLToPath(new URL('../src/app/', import.meta.url));
 const load = async (n) => (await import(pathToFileURL(join(root, 'i18n', `${n}.js`)).href)).default;
 const [en, hi, gu] = await Promise.all([load('en'), load('hi'), load('gu')]);
 

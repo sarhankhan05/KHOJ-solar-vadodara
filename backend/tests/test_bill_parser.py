@@ -142,6 +142,7 @@ class TestBillParser(unittest.TestCase):
         self.assertAlmostEqual(bill.sanctioned_load_kw, 7.0)
         self.assertAlmostEqual(bill.units_consumed_kwh, 0.0)  # net after solar
         self.assertAlmostEqual(bill.fixed_charges_inr, 70.0)
+        self.assertAlmostEqual(bill.fpppa_inr, 0.0)
         self.assertAlmostEqual(bill.total_bill_inr, 72.79)
         self.assertEqual(bill.billing_period_months, 1)
         self.assertAlmostEqual(bill.solar_generation_kwh, 572.0)
@@ -180,6 +181,50 @@ class TestBillParser(unittest.TestCase):
     def test_validate_bill_directly(self):
         issues = validate_bill(MGVCLBill(units_consumed_kwh=100, sanctioned_load_kw=3))
         self.assertEqual(issues, ())
+
+    def test_format_b_reading_difference_cross_check(self):
+        text = """E-ELECTRICITY BILL : OCT-NOV,26
+RGPU A 3.00 0 1794.00
+Present Reading 76956 0 0 0
+Past Reading 00075811 0 0 0
+Reading Difference 1145 0 0 0
+Total Consumption 5299
+1 Fixed Charges 50.00
+5 Fuel Charges @ 245.00 2805.25
+6 Ed Charges @ 15.00 1259.88
+9 Bill Total 9670.06
+"""
+        parsed = parse_mgvcl_bill_text(text)
+        self.assertAlmostEqual(parsed.bill.units_consumed_kwh, 1145.0)
+        self.assertAlmostEqual(parsed.bill.sanctioned_load_kw, 3.0)
+        self.assertEqual(parsed.bill.billing_period_months, 2)
+        self.assertFalse([i for i in parsed.issues if i.severity == "error"])
+
+    def test_gujarati_spot_bill_fields(self):
+        text = """MGVCL વીજ-વપરાશ બીલ
+બીલ નો માસ: JUL,-AUG,26
+RGPU B 6.5
+હો.પા./કિ.વો.: 6.5
+વપરાશ: 1583
+"""
+        parsed = parse_mgvcl_bill_text(text)
+        self.assertEqual(parsed.bill.billing_month, "2026-08")
+        self.assertEqual(parsed.bill.billing_period_months, 2)
+        self.assertAlmostEqual(parsed.bill.sanctioned_load_kw, 6.5)
+        self.assertAlmostEqual(parsed.bill.units_consumed_kwh, 1583.0)
+
+    def test_bimonthly_inferred_from_history_or_fixed_charge(self):
+        text = """RGPU A 1.00
+Reading Difference 319
+Total Consumption 1941
+Fixed Charges 30.00
+Month May Jul Sep
+9 Bill Total 2344.41
+"""
+        parsed = parse_mgvcl_bill_text(text)
+        self.assertEqual(parsed.bill.billing_period_months, 2)
+        self.assertAlmostEqual(parsed.bill.units_consumed_kwh, 319.0)
+        self.assertFalse(parsed.issues)
 
 
 if __name__ == "__main__":

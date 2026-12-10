@@ -12,7 +12,9 @@ export default function Home({ data, go }) {
   const { monthly, hardware, summary, sizing } = data;
   const before = monthly.avg_bill_before_inr;
   const after = monthly.avg_bill_after_inr;
-  const saving = Math.max(0, before - after);
+  const saving = monthly.rows?.length
+    ? monthly.rows.reduce((sum, r) => sum + r.savings_inr, 0) / monthly.rows.length
+    : Math.max(0, before - after);
   const cut = before > 0 ? 1 - after / before : 0;
   const mod = hardware.recommended_module;
   const name = profile.name.trim();

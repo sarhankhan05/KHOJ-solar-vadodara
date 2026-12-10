@@ -6,19 +6,21 @@
 
 ```
 ┌───────────────────────────────────────────────────────────────┐
-│  UI layer - app.py (Streamlit)                                │
-│  sidebar inputs · bill-scan gate · 3-answer summary · 5 tabs   │
+│  UI layer                                                     │
+│  - frontend/src/app/ (SolarScope React + Capacitor)           │
+│  - frontend/src/classic/ (?view=classic dense view)           │
+│  - backend/app.py (original Streamlit UI)                     │
 └──────────────────────────┬────────────────────────────────────┘
-                           │ orchestrates (no physics or money here)
+                           │ HTTP JSON/PDF (backend/api/) or direct call
 ┌──────────────────────────▼────────────────────────────────────┐
-│  Engines - core/  (pure Python, no Streamlit, no pandas)       │
+│  Engines - core/  (pure Python, no UI, no pandas)             │
 │  units · irradiance · sizing · degradation · tariff ·          │
 │  finance · load_shift · recommend · design                     │
 └──────────────────────────┬────────────────────────────────────┘
                            │
 ┌──────────────────────────▼────────────────────────────────────┐
 │  Domain adapters                                              │
-│  billing/  bill schema, validation, text parser, OCR           │
+│  billing/  bill schema, validation, parser, multi-read OCR    │
 │  survey/   workbook loader, PR calibration                    │
 │  report/   PDF builder                                        │
 └──────────────────────────┬────────────────────────────────────┘

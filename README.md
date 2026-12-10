@@ -24,7 +24,7 @@ frontend. The original Streamlit app is kept in `backend/app.py`.
 | **Panel technology advice** | Explainable weighted matrix for Poly / Mono PERC / TOPCon / HJT / Bifacial |
 | **Hardware recommendations** | Panel count for 540-590 Wp modules, inverter size, and the best-value target offset |
 | **Load shifting** | Value of moving appliances into solar hours, honestly priced under net metering |
-| **Bill scanner** | Digital MGVCL PDFs, portal e-bills, pasted text; photo OCR via Tesseract |
+| **Bill scanner** | Digital MGVCL PDFs (text + page render fallback via pypdfium2), portal e-bills, pasted text; printed/Gujarati spot bill & photo OCR via Tesseract |
 | **PDF report** | Two-page downloadable summary with assumptions and sources |
 
 The lifetime question is answered in three parts: **25-year warranty**,
@@ -83,10 +83,11 @@ backend on port 8000.
 
 ```bash
 cd frontend && npm install && npm run build
-cd ../backend && uvicorn api.main:app --port 8000
+cd ../backend && uvicorn api.main:app --host 0.0.0.0 --port 8000
 ```
 
-The backend serves the built React app at <http://localhost:8000>.
+The backend serves the built React app at <http://localhost:8000> (and to phones on
+the same Wi-Fi via `http://<your-pc-ip>:8000`).
 
 ### The original Streamlit app
 
@@ -105,9 +106,15 @@ cd backend
 python -m unittest discover -s tests -v
 ```
 
-Expected: 123 tests, 1 skipped (the "OCR stack missing" test skips itself when
-Tesseract is installed). `tests/test_api.py` also checks that the API shows the
-same numbers as the Streamlit app for the same inputs.
+Expected: 152 tests run with 0 failures (`test_api.py` also verifies that the API
+returns the same numbers as the Streamlit app for the same inputs; 4 OCR-stack
+tests skip depending on whether Tesseract is on `PATH`). For the frontend:
+
+```bash
+cd frontend
+npm run check:i18n
+npm run build
+```
 
 ---
 
@@ -152,19 +159,28 @@ It prints the per-site PR table and rewrites `config/calibration.json`.
 
 ## Using the app
 
-The sidebar is the only input area; every field has a tooltip. The main page
-shows three answers first (recommended size, payback, 25-year net gain), then
-five tabs:
+Opening <http://localhost:8000> (or <http://localhost:5173> in dev mode) launches
+**SolarScope**, the mobile-first experience in English, Hindi, or Gujarati:
 
-1. **System size** - what your bill needs vs what your roof can hold, the
-   25-year generation band, and how long panels really last.
-2. **Money & payback** - subsidy, net cost, payback, NPV, cash position,
-   advanced measures and every assumption.
-3. **Panel choice** - weighted match score for each technology, with the
-   strongest and weakest factor.
-4. **Load shifting** - appliances moved into solar hours and what it is
-   actually worth.
-5. **Report** - generate and download the PDF, plus the year-by-year table.
+1. **Setup wizard** - enter monthly units and sanctioned load (manually or via
+   the **Upload bill** modal supporting photos, PDFs, or pasted e-bill text),
+   shaded roof area, shading level, and daytime appliances.
+2. **Home** - recommended kWp capacity, 25-year degradation band, roof fit,
+   system/tariff assumptions, and PDF report download.
+3. **Money** - PM Surya Ghar subsidy, net cost, payback, 25-year NPV offset curve,
+   bill reduction, and financing/advanced options.
+4. **Panels** - Mono PERC, TOPCon, and Bifacial comparison with wattage presets
+   (540 / 545 / 550 Wp) and per-factor scores.
+5. **Tips** - daytime appliance shifting savings with live share sliders, tariff
+   slab breakdown, and next-step checklist.
+6. **Me** - saved profile editor, language switcher, PDF report export, and bill
+   re-upload.
+
+You can switch to the full-page **Classic** desktop layout at any time by
+appending `?view=classic` to the URL (or running `streamlit run app.py`), which
+presents the sidebar inputs, three-answer summary, and five desktop tabs
+(**System size**, **Money & payback**, **Panel choice**, **Load shifting**, and
+**Report**).
 
 ---
 
@@ -193,8 +209,11 @@ solar-vadodara/
 │  ├─ tests/              unittest suite (engines, API, Streamlit smoke tests)
 │  ├─ requirements.txt        original dependencies
 │  └─ requirements-api.txt    + FastAPI, uvicorn (for the React app)
-├─ frontend/              React app (Vite)
-│  └─ src/                components, API client, styles
+├─ frontend/              React app (Vite + Capacitor)
+│  ├─ scripts/            build splash art & i18n parity check (`check-i18n.mjs`)
+│  └─ src/
+│     ├─ app/             SolarScope mobile-first app (screens, tabs, i18n, art)
+│     └─ classic/         desktop sidebar view (`?view=classic`)
 ├─ docs/                  full documentation
 └─ research/              research reports behind the model
 ```

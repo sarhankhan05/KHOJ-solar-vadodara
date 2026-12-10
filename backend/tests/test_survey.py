@@ -72,6 +72,12 @@ class TestSurveyLoader(unittest.TestCase):
         survey = parse_survey_frame(pd.DataFrame([_base_row(**{"Shading Level": None})]))
         self.assertTrue(any(issue.field == "shading_level" for issue in survey.issues))
 
+    def test_unicode_minus_is_parsed(self):
+        survey = parse_survey_frame(
+            pd.DataFrame([_base_row(**{"Temp Coeff Pmax(%/C)": "\u22120.35"})])
+        )
+        self.assertAlmostEqual(survey.records[0].temp_coeff_pmax_pct_c, -0.35)
+
 
 class TestSiteMetrics(unittest.TestCase):
     def _record(self, **overrides):

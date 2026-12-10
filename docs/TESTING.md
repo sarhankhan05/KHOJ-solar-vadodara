@@ -7,9 +7,7 @@ cd backend
 python -m unittest discover -s tests -v
 ```
 
-Current status: **108 tests, 0 failures, 1 skip**. The skipped test is the
-"OCR stack missing" test, which skips itself when Tesseract is installed (as
-it is here).
+Current status: **152 tests, 0 failures** (`1` skip for the `"OCR stack missing"` guard when Tesseract is installed; `3` `TestPhotoPipeline` checks also skip unless `tesseract` is on `PATH`). Run `cd frontend && npm run check:i18n` to verify English, Hindi, and Gujarati translation parity.
 
 ## Test groups
 
@@ -22,12 +20,13 @@ it is here).
 | `test_load_shift.py` | 12 | Appliance energy, seasonal export, ToU only, export arbitrage, %, validation |
 | `test_recommend.py` | 8 | Weights sum, ranking, per-technology scores, shading/albedo, roof constraint |
 | `test_design.py` | 16 | Panel counts, roof fit, inverter sizes, offset sweep, advice rules |
-| `test_survey.py` | 10 | Forms parsing, geofence, duplicates, PR metrics, calibration |
-| `test_bill_parser.py` | 11 | Both real MGVCL formats, month formats, bad fields |
+| `test_survey.py` | 11 | Forms parsing (including Unicode minus), geofence, duplicates, PR metrics, calibration |
+| `test_bill_parser.py` | 14 | Real MGVCL Format A/B & Gujarati spot-bill fields, `Reading Difference` cross-check, bi-monthly detection, validation |
 | `test_bill_ocr.py` | 6 | PDF round-trip, preprocessing, real OCR read, dependency path |
+| `test_bill_reader.py` | 22 | Multi-read voting, OCR typo cleanup, zoomed load-row fallback, `/api/bill/status` & `/api/bill/scan` |
 | `test_pdf_report.py` | 2 | Report builds and contains its sections |
 | `test_app.py` | 2 | Streamlit renders; changing the offset changes the recommendation |
-| `test_api.py` | 15 | JSON API: same numbers as the Streamlit app, input validation, PDF, bill scan |
+| `test_api.py` | 18 | JSON API: Streamlit parity, input validation, PDF, bill scan, advice translation key sync |
 
 ## Kinds of tests
 

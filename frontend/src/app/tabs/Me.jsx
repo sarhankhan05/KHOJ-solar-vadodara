@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { downloadReport } from '../../api';
+import BillScan from '../components/BillScan';
 import { Icon, Listen, Notice, Sheet, Stepper } from '../components/ui';
 import { LANGUAGES, useT } from '../i18n';
 import { useStore } from '../store';
@@ -10,6 +11,7 @@ export default function Me({ meta, request }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [confirm, setConfirm] = useState(false);
+  const [scanOpen, setScanOpen] = useState(false);
 
   async function download() {
     setBusy(true);
@@ -32,7 +34,14 @@ export default function Me({ meta, request }) {
   }
 
   const resetAdvanced = () => defaults && patchProfile({
-    technology: defaults.technology, capex_per_kwp: defaults.capex_per_kwp, export_rate: defaults.export_rate,
+    technology: defaults.technology,
+    capex_per_kwp: defaults.capex_per_kwp,
+    export_rate: defaults.export_rate,
+    psh: defaults.psh,
+    pr: defaults.pr,
+    area_per_kwp: defaults.area_per_kwp,
+    escalation_pct: defaults.escalation_pct,
+    discount_pct: defaults.discount_pct,
   });
 
   return (
@@ -64,6 +73,7 @@ export default function Me({ meta, request }) {
         <Listen text={t('me.listenDemo')} />
       </div>
 
+      <button type="button" className="btn ghost block" onClick={() => setScanOpen(true)}><Icon.camera /> {t('me.scan')}</button>
       <button type="button" className="btn ghost block" onClick={() => reopenSetup(7)}><Icon.person /> {t('me.edit')}</button>
       <button type="button" className="btn block" onClick={download} disabled={busy}><Icon.doc /> {busy ? t('me.building') : t('me.pdf')}</button>
       {error && <Notice kind="error">{error}</Notice>}
@@ -83,6 +93,16 @@ export default function Me({ meta, request }) {
           <Stepper value={profile.capex_per_kwp} onChange={(v) => patchProfile({ capex_per_kwp: v })} min={20000} max={150000} step={1000} unit="₹ / kW" label={t('me.capex')} />
           <strong>{t('me.export')}</strong>
           <Stepper value={profile.export_rate} onChange={(v) => patchProfile({ export_rate: v })} min={0} max={10} step={0.25} decimals={2} unit="₹ / unit" label={t('me.export')} />
+          <strong>{t('me.psh')}</strong>
+          <Stepper value={profile.psh} onChange={(v) => patchProfile({ psh: v })} min={3} max={8} step={0.05} decimals={2} unit="kWh/m²" label={t('me.psh')} />
+          <strong>{t('me.pr')}</strong>
+          <Stepper value={profile.pr} onChange={(v) => patchProfile({ pr: v })} min={0.5} max={0.95} step={0.01} decimals={2} label={t('me.pr')} />
+          <strong>{t('me.areaPerKwp')}</strong>
+          <Stepper value={profile.area_per_kwp} onChange={(v) => patchProfile({ area_per_kwp: v })} min={5} max={12} step={0.5} decimals={1} unit="m²/kW" label={t('me.areaPerKwp')} />
+          <strong>{t('me.escalation')}</strong>
+          <Stepper value={profile.escalation_pct} onChange={(v) => patchProfile({ escalation_pct: v })} min={0} max={10} step={0.5} decimals={1} unit="%" label={t('me.escalation')} />
+          <strong>{t('me.discount')}</strong>
+          <Stepper value={profile.discount_pct} onChange={(v) => patchProfile({ discount_pct: v })} min={0} max={20} step={0.5} decimals={1} unit="%" label={t('me.discount')} />
           <button type="button" className="linkbtn" onClick={resetAdvanced}>{t('me.adv.reset')}</button>
         </div>
       </details>
@@ -101,6 +121,12 @@ export default function Me({ meta, request }) {
             <button type="button" className="btn ghost block" onClick={() => setConfirm(false)}>{t('ui.cancel')}</button>
           </div>
         </Sheet>
+      )}
+      {scanOpen && (
+        <BillScan
+          onClose={() => setScanOpen(false)}
+          onUse={(v) => { patchProfile(v); setScanOpen(false); }}
+        />
       )}
     </div>
   );

@@ -142,7 +142,7 @@ def _to_float(value: Any) -> float | None:
         return None
     if isinstance(value, (int, float)):
         return float(value)
-    text = str(value).strip().replace(",", "")
+    text = str(value).strip().replace(",", "").replace("\u2212", "-")
     match = re.search(r"[-+]?\d+(?:\.\d+)?", text)
     return float(match.group()) if match else None
 

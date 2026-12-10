@@ -16,6 +16,7 @@ export default function BillScan({ onUse, onClose }) {
   const [units, setUnits] = useState(0);
   const [months, setMonths] = useState(1);
   const [loadKw, setLoadKw] = useState(null);
+  const [pasted, setPasted] = useState('');
   const [status, setStatus] = useState(null); // null = unknown yet
 
   // Is Tesseract installed where the backend runs? Tell the person early, not after a failed scan.
@@ -25,14 +26,12 @@ export default function BillScan({ onUse, onClose }) {
     return () => { alive = false; };
   }, []);
 
-  async function pick(e) {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  async function runScan(payload) {
     setBusy(true);
     setError(null);
     setResult(null);
     try {
-      const r = await scanBill({ file });
+      const r = await scanBill(payload);
       setResult(r);
       setUnits(Math.round(r.bill.units_consumed_kwh ?? 0));
       const parsed = r.bill.billing_period_months || 1;
@@ -42,8 +41,14 @@ export default function BillScan({ onUse, onClose }) {
       setError(err.message);
     } finally {
       setBusy(false);
-      e.target.value = '';
     }
+  }
+
+  async function pick(e) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    await runScan({ file });
   }
 
   const loadFound = result?.bill.sanctioned_load_kw != null;
@@ -65,10 +70,30 @@ export default function BillScan({ onUse, onClose }) {
             <p className="muted" style={{ fontSize: '0.92rem' }}>{t('scan.tips')}</p>
           </>
         )}
-        <input ref={fileRef} type="file" accept="image/*,.pdf" capture="environment" hidden onChange={pick} />
+        <input ref={fileRef} type="file" accept="image/*,.pdf" hidden onChange={pick} />
         <button type="button" className="btn block" onClick={() => fileRef.current?.click()} disabled={busy}>
-          <Icon.camera /> {busy ? t('scan.reading') : result ? t('scan.again') : t('scan.photo')}
+          <Icon.doc /> {busy ? t('scan.reading') : result ? t('scan.again') : t('scan.photo')}
         </button>
+        <details className="more">
+          <summary>{t('scan.orPaste')}</summary>
+          <div className="stack sm" style={{ marginTop: '0.5rem' }}>
+            <textarea
+              rows={4}
+              value={pasted}
+              placeholder={t('scan.pastePh')}
+              onChange={(e) => setPasted(e.target.value)}
+              style={{ width: '100%', padding: '0.6rem', borderRadius: 12, border: '2px solid var(--line)', font: 'inherit' }}
+            />
+            <button
+              type="button"
+              className="btn ghost block"
+              disabled={busy || !pasted.trim()}
+              onClick={() => runScan({ text: pasted })}
+            >
+              {t('scan.readText')}
+            </button>
+          </div>
+        </details>
         {busy && <div className="row" style={{ justifyContent: 'center' }}><div className="spinner" /></div>}
         {error && <Notice kind="error">{t('scan.failed')} {error}</Notice>}
 

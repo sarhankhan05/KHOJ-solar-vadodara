@@ -33,3 +33,10 @@ Thumbs.db
 desktop.ini
 .idea/
 .vscode/
+
+# Frontend build / env / native
+node_modules/
+.env
+.env.production
+frontend/android/
+frontend/ios/

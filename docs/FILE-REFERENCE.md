@@ -9,13 +9,14 @@ What every file in the repository does. Grouped by folder.
 | File | Purpose |
 |---|---|
 | `app.py` | Streamlit entry point. Renders the sidebar inputs, the bill-scan confirmation gate, the three-answer summary and the five tabs. Contains no physics or financial formulas - it calls `core/`. |
-| `requirements.txt` | Runtime and test dependencies with minimum versions. |
+| `requirements.txt` | Runtime and test dependencies for the Streamlit backend. |
+| `requirements-api.txt` | Extends `requirements.txt` with FastAPI, Uvicorn, python-multipart, and pypdfium2 for the React frontend API & PDF rendering. |
 | `README.md` | What the project is, quick start, usage, structure, docs index. |
 | `LICENSE` | MIT license. |
 | `CONTRIBUTING.md` | Setup, workflow, code rules and review process. |
 | `CODE_OF_CONDUCT.md` | Team behaviour expectations. |
 | `SECURITY.md` | How bill/survey privacy is handled and how to report a problem. |
-| `.gitignore` | Excludes the venv, private bills/survey workbooks, Tesseract data and caches. |
+| `.gitignore` | Excludes `.venv/`, `node_modules/`, `.env*`, native Capacitor build folders (`frontend/android/`, `frontend/ios/`), private bills/survey workbooks, Tesseract data and caches. |
 | `.streamlit/config.toml` | Theme palette and disabled usage telemetry. |
 
 ## `.github/`
@@ -43,6 +44,15 @@ No Streamlit, no pandas, no file or network access.
 | `recommend.py` | Panel option library and weighted scoring matrix (F29) with per-factor scores and weakest factor. |
 | `design.py` | Panel-count options (F30), inverter sizing (F31), best-value offset sweep (F32) and the practical advice checklist (F33). |
 
+## `api/` - FastAPI layer for the React frontend
+
+| File | Purpose |
+|---|---|
+| `__init__.py` | Package marker. |
+| `main.py` | FastAPI app with `/api/health`, `/api/meta`, `/api/calculate`, `/api/report`, `/api/bill/status`, `/api/bill/scan`, CORS middleware, and static `frontend/dist/` serving. |
+| `schemas.py` | Pydantic request/response models mirroring sidebar/mobile inputs and engine outputs. |
+| `service.py` | Orchestrates `core/`, `billing/`, and `report/` with no duplicated physics/financial math. |
+
 ## `billing/` - MGVCL bill ingestion
 
 | File | Purpose |
@@ -50,8 +60,9 @@ No Streamlit, no pandas, no file or network access.
 | `__init__.py` | Package marker; explains why it is not called `io`. |
 | `schemas.py` | Pydantic `MGVCLBill` model, `FieldEvidence`, `ValidationIssue`, `ParsedBill`, confidence formula and bands. |
 | `validation.py` | Range checks, fixed-charge vs load band, component-sum vs total, average-rate sanity, solar net-units warning. |
-| `bill_parser.py` | Label-anchored parser for the two real MGVCL layouts (printed consumption detail and portal e-bill), billing-month normalisation, billing-period detection, per-field evidence. |
-| `bill_ocr.py` | PDF text extraction (pdfplumber), Tesseract discovery, EXIF-aware image loading, deskew, three preprocessing variants, two page-segmentation modes, best-confidence selection. |
+| `bill_parser.py` | Label-anchored parser for printed Gujarati spot bills, printed consumption detail, and portal e-bills (`Reading Difference` fallback, Gujarati/English labels, billing-month normalisation, bi-monthly billing-period detection, per-field evidence). |
+| `bill_ocr.py` | PDF text extraction (`pdfplumber`) with `pypdfium2` image-render fallback for scanned PDFs, Tesseract discovery, EXIF-aware image loading, deskew, gridline removal, `eng+guj` OCR passes, multi-read merge across preprocessing/PSM variants. |
+| `bill_reader.py` | Multi-read OCR voting pipeline: runs preprocessing/PSM passes lazily until two reads agree, repairs OCR typos, takes a zoomed second look at `H.P/K.W`, and flags disagreements. |
 
 ## `survey/` - Phase 1 field data
 
@@ -83,15 +94,18 @@ No Streamlit, no pandas, no file or network access.
 | `inspect_bills.py` | Dev check over a folder of real bills; prints parsed fields and confidence only. |
 | `inspect_survey.py` | Dev check over the survey workbook: columns, types, samples. |
 | `setup_tessdata.py` | Copies English/OSD models and downloads Gujarati into the local `tessdata/`. |
+| `eval_ocr.py` | Evaluates OCR + parser accuracy on synthetic MGVCL bill images degraded like phone photos (tilt, shadow, blur, JPEG). |
 | `ui_research.py` | Runs the ui-ux-pro-max searches used for the UI review; needs that skill installed. |
 
 ## `tests/` - unittest suite
 
 | File | Covers |
 |---|---|
+| `test_api.py` | FastAPI endpoints, parity with Streamlit calculations, bill upload & report generation, CORS/validation. |
 | `test_app.py` | Headless Streamlit smoke tests (renders, slider changes the recommendation). |
-| `test_bill_parser.py` | Both real MGVCL layouts, month formats, missing/misread fields, fixed-charge mismatch, component sum. |
+| `test_bill_parser.py` | Printed spot bills, portal e-bills, `Reading Difference` fallback, month formats, missing/misread fields, fixed-charge mismatch, component sum. |
 | `test_bill_ocr.py` | PDF round-trip, preprocessing, real Tesseract read of a generated bill image, dependency error path. |
+| `test_bill_reader.py` | Unified bill reader pipeline across digital PDFs, scanned PDFs, camera photos, and pasted text. |
 | `test_sizing.py` | Irradiance annual value, specific yield, golden 3.3 kWp record, roof cap, flags, invalid inputs. |
 | `test_degradation.py` | First-year formula, compounding, closed-form sum, monotonicity, retention, scenario ordering, presets. |
 | `test_tariff.py` | Slab boundaries 50/100/250, fixed-charge bands, full bill breakdown, marginal rate, escalation. |
@@ -102,6 +116,17 @@ No Streamlit, no pandas, no file or network access.
 | `test_survey.py` | Forms cell parsing, geofence, duplicates, PR metrics, calibration median/CI/default, no-usable-sites error. |
 | `test_pdf_report.py` | PDF is produced, contains the key sections, builds when payback never happens. |
 
+## `frontend/` - React app (Vite + Capacitor)
+
+| File / Folder | Purpose |
+|---|---|
+| `package.json`, `vite.config.js` | Vite build scripts (`dev`, `build`, `check:i18n`) and `/api` dev proxy to `localhost:8000`. |
+| `capacitor.config.json`, `.env.example` | Capacitor Android/iOS wrapper config and optional `VITE_API_BASE` template. |
+| `scripts/check-i18n.mjs`, `make_splash_image.py` | i18n key-parity validator (`en`, `hi`, `gu`) and splash asset helper. |
+| `src/main.jsx`, `src/api.js`, `src/useCalculation.js`, `src/format.js` | Entry switcher (`/` SolarScope vs `?view=classic`), backend HTTP client, calculation hook, number formatters. |
+| `src/app/` | SolarScope mobile-first UI: `screens/` (`Splash`, `Onboarding`, `Main`), `tabs/` (`Home`, `Money`, `Panels`, `Tips`, `Me`), `components/` (`BillScan`, `ui`), `art/`, `i18n/` (`en`, `hi`, `gu`), `store.jsx`, `storage.js`, `speech.js`, `native.js`. |
+| `src/classic/` | Classic desktop sidebar layout (`ClassicApp.jsx`, `components/`, `styles.css`). |
+
 ## `docs/`
 
 | File | Purpose |
@@ -109,6 +134,8 @@ No Streamlit, no pandas, no file or network access.
 | `FORMULAS.md` | Formula register F1-F29 with sources and code locations, plus degradation evidence. |
 | `ARCHITECTURE.md` | Layers, request lifecycle, design decisions, extension points, limits. |
 | `FILE-REFERENCE.md` | This file. |
+| `REACT-FRONTEND.md` | React architecture, API contract, and how to extend endpoints/views. |
+| `MOBILE-APP.md` | SolarScope setup wizard, tabs, bill OCR/PDF pipeline, i18n, and Capacitor steps. |
 | `CALCULATIONS.md` | Narrative explanation of every model with worked examples. |
 | `DATA-AND-PRIVACY.md` | Survey fields, bill formats, what is committed, privacy rules. |
 | `TESTING.md` | How to run and extend the test suite. |

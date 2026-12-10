@@ -6,7 +6,7 @@ The React app in `frontend/` is now **SolarScope**: a phone-first design that yo
 
 1. **Opening animation** (about 11 seconds, tap **Skip** any time): sunrise over Vadodara, a ray of sunlight landing on a solar panel, a home powering up, then the **SolarScope** name.
 2. **Setup**: eight one-question screens (language, name, electricity use, meter load, roof size, roof material, goal, check). Big buttons, pictures instead of jargon, a **Listen** button that reads each question aloud when the phone has a voice for the chosen language. Answers are saved on the phone, so this happens once.
-3. **Dashboard** with five tabs: **Home** (sun-and-house picture that matches the time of day and shows the real panel count, a "Sun Ring" showing how much of the bill goes away, month-by-month bill bars), **Money**, **Panels**, **Tips**, **Me**.
+3. **Dashboard** with five tabs: **Home** (sun-and-house picture matching time of day and panel count, Sun Ring, monthly bill bars, net monthly savings including export credits), **Money** (payback, 25-year NPV, cash-flow chart, best-value offset curve, 25-year degradation band, year-by-year table), **Panels** (540–590 Wp comparison, inverter DC/AC ratio, shading & translated limit notices, weighted panel ranking), **Tips** (prioritized checklist + interactive daytime load-shifting share controls), **Me** (bill upload shortcut, language/text size, PDF report, and full advanced settings).
 
 Languages: English, Hindi, Gujarati. Text size: Normal, Large, Extra large (Me tab). The detailed original screens are still available: **Me → Open the detailed view**, or add `?view=classic` to the address.
 
@@ -55,11 +55,9 @@ cd backend && pytest                 # engines, API and Streamlit parity
 
 Useful for testing: open `/?splash=0` to skip the opening animation.
 
-## Reading the light bill (Tesseract)
+## Reading the light bill (PDF & Tesseract OCR)
 
-The "Take a photo of my light bill" button sends the picture to the backend, which reads it with
-Tesseract OCR. The app asks the backend first (`GET /api/bill/status`) and shows a plain-language
-notice if reading is not switched on, so nobody finds out only after a failed scan.
+The **"Upload bill (Photo or PDF)"** button sends the file (or optional pasted e-bill text) to the backend, which reads digital PDFs directly (`pdfplumber`), renders scanned PDFs (`pypdfium2`), or runs local Tesseract OCR (`bill_reader.py`, `bill_ocr.py`). The app checks `GET /api/bill/status` first and warns early if Tesseract is missing.
 
 **Install on the computer that runs the backend**
 
@@ -67,21 +65,17 @@ notice if reading is not switched on, so nobody finds out only after a failed sc
 |---|---|
 | Windows | `winget install UB-Mannheim.TesseractOCR` (or the installer from the UB-Mannheim page), then restart the backend |
 | Ubuntu | `sudo apt install tesseract-ocr` |
-| Python | `pip install pytesseract opencv-python-headless pdfplumber pypdfium2` |
+| Python | Already included in `backend/requirements.txt` (`pytesseract`, `opencv-python`, `pdfplumber`, `pypdfium2`, `pandas`) |
 
-Gujarati text needs the `guj` language file: `python scripts/setup_tessdata.py` (optional; the bill
-numbers are read with English).
+Gujarati text uses `guj` traineddata (included in the Windows installer or downloaded via `python scripts/setup_tessdata.py`).
 
-**How a photo is read** (`backend/billing/bill_reader.py`, `bill_ocr.py`)
+**How a bill is read** (`backend/billing/bill_reader.py`, `bill_ocr.py`, `bill_parser.py`)
 
-1. Shadows are flattened, the page is straightened, and the photo is read several ways
-   (different cleaning and layout settings). It stops as soon as two reads agree.
-2. Every read is parsed; reads are ranked by what the parser can actually use, not by Tesseract's
-   own confidence. Digits read as letters (`O`→`0`, `l`→`1`) and one-letter typos in labels are repaired.
-3. The reads vote per field. If they disagree on units or load, the app says so.
-4. If the meter load is still missing, its row is read again at higher zoom.
-5. Scanned PDFs (no text layer) are turned into pictures and read the same way.
-6. The person always confirms the numbers before they reach the plan.
+1. Shadows are flattened, the page is straightened, and photos are read lazily across multiple preprocessing modes (including grid-line removal + `eng+guj` `--psm 11`/`6` for pre-printed paper tables), stopping early when two reads agree.
+2. Every read is parsed and scored by usable fields (`clean_ocr_text` repairs `O`→`0`, `l`→`1`, and label typos). Format B e-bills cross-check `Reading Difference` when `Total Consumption` is cumulative/implausible against `Bill Total`, and bi-monthly billing periods (`2 months`) are inferred from date ranges, `May Jul Sep` history rows, or fixed-charge bands.
+3. The reads vote per field; zoomed `second_look` recovers missing `H.P/K.W` / `હો.પા./કિ.વો.` rows.
+4. Scanned PDFs (no text layer) are rendered into PNG pages via `pypdfium2` and read the same way.
+5. The person always confirms the units, period, and meter load before they reach the plan.
 
 **Measuring it**: `python scripts/eval_ocr.py --n 30 --show-misses` draws synthetic bills in both
 MGVCL layouts, makes them look like tilted, shadowed, blurry, compressed phone photos, and reports how

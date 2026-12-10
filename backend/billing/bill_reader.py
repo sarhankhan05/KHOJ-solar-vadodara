@@ -173,7 +173,7 @@ def _with_load_from_row(parsed: ParsedBill, row: str, ocr_conf: float | None) ->
     return parse_mgvcl_bill_text(parsed.raw_text + "\nH.P/K.W\n" + row, ocr_conf)
 
 
-def read_photo(data: bytes, lang: str = "eng", max_reads: int = 7) -> ReadResult:
+def read_photo(data: bytes, lang: str = "eng", max_reads: int = 8) -> ReadResult:
     """OCR a bill photo with the multi-read pipeline."""
     from .bill_ocr import iter_ocr_reads, second_look
 
@@ -206,7 +206,11 @@ def read_photo(data: bytes, lang: str = "eng", max_reads: int = 7) -> ReadResult
         # Targeted second look at the H.P/K.W row on the most confident reads.
         for read in sorted(reads, key=lambda r: r.confidence, reverse=True)[:2]:
             try:
-                row = second_look(read, r"^h\.?p\/?k\.?w\.?$|^hp/kw$|k\.?w\.?$", lang)
+                row = second_look(
+                    read,
+                    r"^h\.?p\/?k\.?w\.?$|^hp/kw$|k\.?w\.?$|હો\.?પા|કિ\.?વો",
+                    lang,
+                )
             except Exception:  # noqa: BLE001 - optional refinement
                 row = None
             if not row:

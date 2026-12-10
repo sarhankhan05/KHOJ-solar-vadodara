@@ -418,10 +418,30 @@ def _variant_images(flat, plain) -> dict:
         )
         return out
 
+    def gridless():
+        thr = cv2.adaptiveThreshold(
+            flat, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 41, 12
+        )
+        h_lines = cv2.morphologyEx(
+            thr, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_RECT, (75, 1))
+        )
+        v_lines = cv2.morphologyEx(
+            thr, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_RECT, (1, 75))
+        )
+        grid = cv2.dilate(cv2.bitwise_or(h_lines, v_lines), cv2.getStructuringElement(cv2.MORPH_RECT, (2, 2)))
+        return 255 - cv2.subtract(thr, grid)
+
     def plain_clahe():
         return cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8)).apply(plain)
 
-    return {"flat": lambda: flat, "sharp": sharp, "otsu": otsu, "adaptive": adaptive, "plain": plain_clahe}
+    return {
+        "flat": lambda: flat,
+        "sharp": sharp,
+        "otsu": otsu,
+        "adaptive": adaptive,
+        "gridless": gridless,
+        "plain": plain_clahe,
+    }
 
 
 def _run_tesseract(image, lang: str, psm: int, tag: str) -> OcrRead:
@@ -521,18 +541,29 @@ def iter_ocr_reads(image_bytes: bytes, lang: str = "eng"):
         ("otsu", 6),
         ("sharp", 4),
         ("adaptive", 6),
+        ("gridless", 11),
+        ("gridless", 6),
         ("plain", 6),
         ("flat", 3),
-        ("otsu", 4),
     ]
+    available_langs: set[str] = set()
+    try:
+        available_langs = set(_setup_tesseract().get_languages(config=""))
+    except Exception:  # noqa: BLE001 - best-effort check only
+        pass
     cache: dict[str, object] = {}
     rotated = False
     for tag, psm in plan:
         image = cache.get(tag)
         if image is None:
             image = cache[tag] = builders[tag]()
+        pass_lang = (
+            "eng+guj"
+            if tag == "gridless" and lang == "eng" and "guj" in available_langs
+            else lang
+        )
         try:
-            read = _run_tesseract(image, lang, psm, tag)
+            read = _run_tesseract(image, pass_lang, psm, tag)
         except Exception:  # noqa: BLE001 - keep going with the other variants
             continue
         yield read
@@ -581,7 +612,13 @@ def extract_bill_text(source: bytes, filename: str) -> tuple[str, float | None]:
     """
     suffix = Path(filename).suffix.lower()
     if suffix == ".pdf":
-        return extract_pdf_text(source), None
+        try:
+            return extract_pdf_text(source), None
+        except ValueError:
+            from .bill_reader import read_pdf
+
+            result = read_pdf(source)
+            return result.text, result.ocr_confidence
     if suffix in {".png", ".jpg", ".jpeg", ".webp", ".tif", ".tiff", ".bmp"}:
         from .bill_reader import read_bill
 

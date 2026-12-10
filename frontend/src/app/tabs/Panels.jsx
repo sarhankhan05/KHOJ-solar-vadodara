@@ -15,6 +15,12 @@ export default function Panels({ data, meta }) {
   const scores = [...data.panels.scores].sort((a, b) => b.match_pct - a.match_pct);
   const best = scores[0];
   const factor = (k) => (meta.factor_labels[k] ? t(`factor.${k}`) : k);
+  const modules = data.hardware.modules || [];
+  const flagMessages = {
+    roof_limited: t('panels.flag.roof_limited'),
+    above_sanctioned_load: t('panels.flag.above_sanctioned_load'),
+    above_subsidy_cap: t('panels.flag.above_subsidy_cap'),
+  };
 
   return (
     <div className="stack pad" style={{ paddingTop: 'calc(1rem + var(--safe-top))' }}>
@@ -35,7 +41,39 @@ export default function Panels({ data, meta }) {
             <div className="meter"><div style={{ width: `${usedPct}%` }} /></div>
             <p className="muted" style={{ marginTop: '0.4rem', fontSize: '0.92rem' }}>{mod.fits_roof ? t('panels.fits') : t('panels.nofit')}</p>
           </div>
-          <p className="muted">{t('panels.inverter', { kw: n1(inv.ac_kw) })}</p>
+          <p className="muted">
+            {t('panels.inverter', { kw: n1(inv.ac_kw) })}{' '}
+            {inv.dc_ac_ratio != null && <span>({t('panels.dcac', { r: n1(inv.dc_ac_ratio) })})</span>}
+          </p>
+          {modules.length > 0 && (
+            <details className="more">
+              <summary>{t('panels.compare')}</summary>
+              <div style={{ overflowX: 'auto', marginTop: '0.5rem' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.92rem' }}>
+                  <thead>
+                    <tr style={{ borderBottom: '2px solid var(--line)', textAlign: 'left' }}>
+                      <th style={{ padding: '6px 4px' }}>{t('panels.col.size')}</th>
+                      <th style={{ padding: '6px 4px' }}>{t('panels.col.count')}</th>
+                      <th style={{ padding: '6px 4px' }}>{t('panels.col.kwp')}</th>
+                      <th style={{ padding: '6px 4px' }}>{t('panels.col.fit')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {modules.map((m) => (
+                      <tr key={m.wattage_wp} style={{ borderBottom: '1px solid var(--line)' }}>
+                        <td style={{ padding: '6px 4px' }}>{Math.round(m.wattage_wp)} W</td>
+                        <td style={{ padding: '6px 4px' }}>{m.panel_count}</td>
+                        <td style={{ padding: '6px 4px' }}>{n1(m.dc_kwp)}</td>
+                        <td style={{ padding: '6px 4px', color: m.fits_roof ? 'var(--leaf)' : 'var(--danger)', fontWeight: 700 }}>
+                          {m.fits_roof ? t('panels.yes') : t('panels.no')}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          )}
         </div></div>
       )}
 
@@ -73,8 +111,9 @@ export default function Panels({ data, meta }) {
           </details>
         </div>
       )}
-      {lang === 'en' && data.sizing.flags.length > 0 && data.sizing.flags.map((f, i) => <div key={i} className="notice warn">{f}</div>)}
-      {lang !== 'en' && data.sizing.flags.length > 0 && <div className="notice warn">{t('panels.flags')}</div>}
+      {data.sizing.flags.map((f, i) => (
+        <div key={i} className="notice warn">{flagMessages[f] || t('panels.flags')}</div>
+      ))}
     </div>
   );
 }
