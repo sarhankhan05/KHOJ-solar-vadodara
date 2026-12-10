@@ -9,7 +9,7 @@ belong in the code.
 | # | Quantity | Formula | Source | Code |
 |---|---|---|---|---|
 | F1 | Specific yield (kWh/kWp/yr) | `Y = PSH x 365 x PR` | Project brief; PSH from NASA POWER 2001-2025; PR from the 20-site survey calibration | `core/sizing.py::specific_yield_kwh_per_kwp` |
-| F2 | Demand-driven size (kWp) | `S_demand = E_annual x f_offset / (365 x PSH x PR)` | Project brief, "Core Mathematical Architecture for Tool" slide | `core/sizing.py::size_system` |
+| F2 | Demand-driven size (kWp) | `S_demand = E_annual x f_offset / (365 x PSH x PR)`; `f_offset` is 0-1, or up to 1.5 only when `allow_surplus` (sell extra units to MGVCL) is on | Project brief, "Core Mathematical Architecture for Tool" slide | `core/sizing.py::size_system` |
 | F3 | Roof-constrained size (kWp) | `S_roof = A_shadow_free / a_kWp`, `a_kWp` in 6.5-7.5 m2/kWp | Project brief; domain research (CONSOLIDATED-RESEARCH-PLAN section 2) | `core/sizing.py::size_system` |
 | F4 | First-year energy (kWh) | `E1 = S x PSH x 365 x PR x (1 - d1)` | Project brief, "25-Year Generation Forecast" slide | `core/degradation.py::first_year_energy_kwh` |
 | F5 | Year-y energy (kWh) | `Ey = E1 x (1 - d)^(y-1)`, `y = 2..25` | Project brief; degradation is a compounding annual loss (Rahman et al. 2023) | `core/degradation.py::year_energy_kwh` |
@@ -39,8 +39,16 @@ belong in the code.
 | F29 | Technology match | `match = sum(w_i x s_i)` with weights roof 0.25, budget 0.20, shading 0.15, albedo 0.10, temperature 0.10, degradation 0.10, offset 0.10 | AI research report (weighted matrix) | `core/recommend.py::score_panels` |
 | F30 | Panel count | `N = ceil(S x 1000 / W_module)`; actual DC `N x W / 1000`; roof used `actual DC x m2/kWp` | Standard module sizes (540/550/580/590 Wp) | `core/design.py::module_options` |
 | F31 | Inverter size | `P_ac = smallest standard size >= P_dc / 1.25` | Normal DC/AC ratio 1.1-1.3 for Indian rooftops | `core/design.py::recommend_inverter` |
-| F32 | Best-value offset | Evaluate F15 for each offset in 0.50-1.00 (step 0.05), take the maximum | Derived from F2-F16 | `core/design.py::optimise_offset` |
+| F32 | Best-value offset | Evaluate F15 for each offset in 0.50-1.00 (step 0.05), take the maximum; 0.50-1.50 in positive-offset mode | Derived from F2-F16 | `core/design.py::optimise_offset` |
 | F33 | Practical advice | Conditional rules (shade, roof limit, load, surplus, offset, bifacial, payback) + always-on cleaning/process items | Domain research | `core/design.py::build_advice` |
+| F34 | Daytime demand per hour | `d_h = D x 0.40 x w_h / sum(w)` for the 12 hours 6 AM-6 PM | Typical daytime shape adapted from the partner team's `solar_load_shifting_app` prototype; 40 % daytime share is an assumption | `core/load_profile.py::build_profile` |
+| F35 | Solar per hour | `s_h = G x shape_h / sum(shape)` with `G` the average daily generation of the chosen period (year or month, from the F4-F6 forecast and the NASA monthly shape) | Same prototype's sunny-day shape, scaled to this system's own forecast | `core/load_profile.py::build_profile` |
+| F36 | Solar headroom | `max(s_h - d_h, 0)` inside the 10 AM-2 PM window | Derived | `core/load_profile.py::build_profile` |
+| F37 | Placement of shifted loads | Largest appliance first; each fills the hours with the most headroom; energy that does not fit is reported as unplaced | Derived; shiftable kWh per appliance is F19 | `core/load_profile.py::build_profile` |
+| F38 | Self-consumption | `sum(min(s_h, demand_h)) / sum(s_h)` before and after F37 | Derived | `core/load_profile.py::build_profile` |
+
+F34-F38 describe timing and energy only. The rupee value of load shifting is
+F19-F24; the hourly plan deliberately never produces a second money figure.
 
 ## 2. Reference-only formulas (documented, not used for annual yield)
 

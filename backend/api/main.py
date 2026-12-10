@@ -30,7 +30,7 @@ from fastapi.staticfiles import StaticFiles
 from billing.bill_ocr import OCRDependencyError
 
 from . import service
-from .schemas import CalcInput
+from .schemas import CalcInput, ProfileInput
 
 MAX_BILL_BYTES = 10 * 1024 * 1024
 ALLOWED_BILL_SUFFIXES = (".pdf", ".png", ".jpg", ".jpeg", ".webp", ".tif", ".tiff", ".bmp")
@@ -91,6 +91,21 @@ def report(inp: CalcInput) -> Response:
         content=pdf,
         media_type="application/pdf",
         headers={"Content-Disposition": 'attachment; filename="vadodara-solar-report.pdf"'},
+    )
+
+
+@app.post("/api/load-profile")
+def load_profile(inp: ProfileInput) -> dict:
+    """Hour-by-hour load-shifting plan. Optional: nothing else depends on it."""
+    return service.load_profile(inp)
+
+
+@app.post("/api/load-profile.xlsx")
+def load_profile_xlsx(inp: ProfileInput) -> Response:
+    return Response(
+        content=service.load_profile_xlsx(inp),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": 'attachment; filename="load-shifting-plan.xlsx"'},
     )
 
 

@@ -32,6 +32,8 @@ api.main:app --reload --port 8000` in `backend/`, `npm run dev` in `frontend/`.
 | `GET /api/meta` | Defaults, input ranges, technologies, roof types, appliances and labels the frontend needs to draw its inputs |
 | `POST /api/calculate` | Runs every engine for one set of inputs and returns the whole result set |
 | `POST /api/report` | Returns the two-page PDF for the same inputs |
+| `POST /api/load-profile` | Optional. Hour-by-hour load-shifting plan for the same inputs plus `month` (0 = whole year, 1-12 = that month). Returns the 6 AM-6 PM demand, solar and shifted-load rows, the best time to run each appliance and the energy summary. It reads the same calculation but changes nothing in `/api/calculate` |
+| `POST /api/load-profile.xlsx` | The same plan as an Excel workbook (Summary, Hourly, Schedule sheets) |
 | `POST /api/bill/scan` | Reads an MGVCL bill (multipart `file`, or form field `text`) and returns the parsed fields, confidence and validation issues. The bill is processed in memory and never stored |
 
 Interactive documentation is generated at `/docs` when the backend is running.
@@ -46,7 +48,8 @@ All fields are optional; omitted fields use the defaults from `/api/meta`.
 | `load_kw` | 7.0 | > 0 |
 | `roof_m2` | 105.88 | 1 to 2000 |
 | `roof_type` | Bare concrete | one of `/api/meta` roof types |
-| `offset_pct` | 85 | 50 to 100 |
+| `offset_pct` | 85 | 50 to 100; 101 to 150 only with `sell_surplus` |
+| `sell_surplus` | false | true sizes above 100 % and sells the extra units to MGVCL (positive offset). `offset_pct` above 100 without it returns 422 |
 | `technology` | `mono_perc` | key from `/api/meta` |
 | `psh` / `pr` | annual average / calibrated | 3 to 8 / 0.5 to 0.95 |
 | `area_per_kwp`, `capex_per_kwp`, `export_rate`, `escalation_pct`, `discount_pct` | 7.0, 60000, 2.25, 3, 7 | as the sidebar |
@@ -63,7 +66,9 @@ own validation is the final check. Bad input returns HTTP 422 with a readable
 `inputs`, `summary` (the three headline answers), `sizing`, `hardware`,
 `forecast` (25-year curves and warranty floor), `economics` (including the
 cash-position series and year-by-year rows), `offset` (the NPV sweep and best
-value), `panels`, `load_shift` and `advice`. The shapes follow the engine
+value; 50-150 % when `sell_surplus` is on), `panels`, `revenue` (year-1 units
+sold to MGVCL, the income, its share of the saving; `enabled` is false in the
+normal mode), `load_shift` and `advice`. The shapes follow the engine
 dataclasses, so a new engine field appears in the response by adding it to the
 dataclass.
 
@@ -76,6 +81,7 @@ dataclass.
 | `backend/api/main.py` | Routes, CORS for the dev server, and serving `frontend/dist` when it exists |
 | `frontend/src/App.jsx` | Holds the inputs, calls the API (debounced) and lays out the page |
 | `frontend/src/components/` | Sidebar, bill scan, the headline answers, the five tabs and the charts |
+| `frontend/src/app/components/HourlyPlan.jsx` | The optional hour-by-hour plan in the Tips tab. Loads on its own from `/api/load-profile`; if the request fails it shows one line and the rest of the tab is unaffected |
 | `frontend/src/api.js` | The only place that talks to the backend |
 | `frontend/src/format.js` | Display formatting (Indian digit grouping, payback text) |
 

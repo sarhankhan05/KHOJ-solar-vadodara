@@ -26,7 +26,7 @@ from dataclasses import dataclass
 
 from .degradation import TechnologyPreset
 from .finance import FinancialAssumptions, generation_schedule, run_financial_model
-from .sizing import SizingInput, size_system
+from .sizing import MAX_SURPLUS_OFFSET, SizingInput, size_system
 
 #: Common residential module sizes sold in India (2026).
 STANDARD_MODULE_WP: tuple[float, ...] = (540.0, 550.0, 580.0, 590.0)
@@ -162,10 +162,17 @@ def optimise_offset(
     min_offset: float = 0.50,
     max_offset: float = 1.00,
     step: float = 0.05,
+    allow_surplus: bool = False,
 ) -> tuple[OffsetScenario, ...]:
-    """F32: evaluate NPV for each target offset, in increasing offset order."""
-    if not 0 < min_offset <= max_offset <= 1:
-        raise ValueError("require 0 < min_offset <= max_offset <= 1")
+    """F32: evaluate NPV for each target offset, in increasing offset order.
+
+    With ``allow_surplus`` the sweep may go above 100 % (up to
+    ``MAX_SURPLUS_OFFSET``) so the best-value size can include units sold to
+    the utility. The default keeps the original 50-100 % behaviour.
+    """
+    ceiling = MAX_SURPLUS_OFFSET if allow_surplus else 1.0
+    if not 0 < min_offset <= max_offset <= ceiling:
+        raise ValueError(f"require 0 < min_offset <= max_offset <= {ceiling:g}")
     if step <= 0:
         raise ValueError("step must be > 0")
 
@@ -181,6 +188,7 @@ def optimise_offset(
                 usable_roof_area_m2=inputs.roof_area_m2,
                 area_per_kwp_m2=inputs.area_per_kwp_m2,
                 sanctioned_load_kw=inputs.sanctioned_load_kw,
+                allow_surplus=allow_surplus,
             )
         )
         schedule = generation_schedule(
@@ -240,6 +248,8 @@ def build_advice(
     above_sanctioned_load: bool = False,
     bifacial: bool = False,
     roof_albedo: float = 0.0,
+    sell_surplus: bool = False,
+    export_income_inr: float = 0.0,
 ) -> tuple[AdviceItem, ...]:
     """F33: conditional, prioritised recommendations derived from the result."""
     items: list[AdviceItem] = []
@@ -276,7 +286,31 @@ def build_advice(
                 "high",
             )
         )
-    if monthly_surplus_kwh > 0:
+    if sell_surplus:
+        # Positive-offset mode: extra units are the point, so the "oversizing"
+        # and "80-90%" warnings are replaced by revenue-specific advice.
+        items.append(
+            AdviceItem(
+                "money",
+                "Selling extra units earns little per unit",
+                f"About {monthly_surplus_kwh:,.0f} kWh/month is sold to MGVCL for "
+                f"roughly Rs {export_income_inr:,.0f}/year. That is far below what "
+                "you save on every unit you use yourself, so the extra panels "
+                "pay back slowly. Check the best-value chart.",
+                "medium",
+            )
+        )
+        items.append(
+            AdviceItem(
+                "process",
+                "Confirm surplus-sale terms with MGVCL first",
+                "Ask for the written net-metering agreement: the rate for exported "
+                "units, how the year-end surplus is settled, and whether your "
+                "sanctioned load allows the bigger array.",
+                "high",
+            )
+        )
+    elif monthly_surplus_kwh > 0:
         items.append(
             AdviceItem(
                 "money",
@@ -287,7 +321,7 @@ def build_advice(
                 "medium",
             )
         )
-    if offset > 0.90:
+    if offset > 0.90 and not sell_surplus:
         items.append(
             AdviceItem(
                 "money",

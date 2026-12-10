@@ -8,7 +8,7 @@ engine's own validation stays the final authority.
 
 from __future__ import annotations
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class CalcInput(BaseModel):
@@ -17,7 +17,10 @@ class CalcInput(BaseModel):
     load_kw: float = Field(7.0, gt=0, le=1_000)
     roof_m2: float = Field(105.88, ge=1.0, le=2_000.0)
     roof_type: str = "Bare concrete"
-    offset_pct: int = Field(85, ge=50, le=100)
+    # 50-100 is the normal range. 101-150 is the "sell extra units to MGVCL"
+    # (positive offset) range and needs ``sell_surplus=True``.
+    offset_pct: int = Field(85, ge=50, le=150)
+    sell_surplus: bool = False
     technology: str | None = None  # preset key; None -> first preset
 
     # --- Advanced settings ---
@@ -36,3 +39,18 @@ class CalcInput(BaseModel):
     appliances: list[str] = Field(default_factory=lambda: ["washing_machine", "dishwasher"])
     shift_share: float = Field(0.5, ge=0.0, le=1.0)
     smart_meter: bool = False
+
+    @model_validator(mode="after")
+    def _surplus_needs_opt_in(self) -> "CalcInput":
+        if self.offset_pct > 100 and not self.sell_surplus:
+            raise ValueError(
+                "offset_pct above 100 needs sell_surplus=true (selling extra units to MGVCL)"
+            )
+        return self
+
+
+class ProfileInput(CalcInput):
+    """Hour-by-hour load-shifting plan: the same household inputs plus a period."""
+
+    # 0 = average day of the year, 1-12 = an average day of that month (Jan-Dec).
+    month: int = Field(0, ge=0, le=12)

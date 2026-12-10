@@ -67,6 +67,29 @@ Why 80-90% offset rather than 100%: a self-consumed unit avoids the marginal
 slab rate (Rs 6.58-9.15), while a surplus unit is paid only Rs 2.25. The app
 still allows 100%.
 
+### Positive offset: selling extra units to MGVCL (opt-in)
+
+A household can choose to size above 100 % (110, 125 or 150 %) and sell the
+extra units. Nothing in the formulas changes: F2 is evaluated with
+`offset > 1`, F3 still caps the size by the roof, and the monthly netting
+(F12) already pays `max(generation - consumption, 0) x Rs 2.25` for each
+month's surplus. What changes is that the best-value sweep (F32) runs 50-150 %
+and the advice swaps the "you may be oversizing" warning for notes on how
+little exported units earn and on getting the sale terms in writing.
+
+```
+300 kWh/month, 150 m2 roof, base case     100 %      125 %
+system size                               2.6 kWp    3.3 kWp
+units sold in year 1                      ~290 kWh   ~850 kWh
+income from selling, year 1               ~Rs 660    ~Rs 1,910
+payback                                   3.2 years  3.9 years
+```
+
+Selling pays Rs 2.25 where a self-used unit saves the marginal rate (about
+Rs 6-9), so each extra unit earns roughly a quarter to a third of what a self-used unit saves. The app shows the
+units sold, the income and its share of the yearly saving on the Money tab so
+the user can see whether the larger system is worth it.
+
 ---
 
 ## 3. Degradation and panel lifetime
@@ -293,6 +316,33 @@ EV: 7.5 kWh/use, 0.3 uses/day, 10% shifted -> 0.225 kWh/day -> 82.1 kWh/yr.
 This is why the app does not promise the "22% bill reduction" headline - it
 computes the value for your case.
 
+### Hour-by-hour plan (F34-F38)
+
+The monthly model above says *how much* shifting is worth but not *when* to
+run each appliance. `core/load_profile.py` adds that, using a typical
+daytime demand curve and a sunny-day solar curve for 6 AM-6 PM:
+
+```
+demand_h  = daily use x 40 % x weight_h                  (F34)
+solar_h   = daily solar output x shape_h                 (F35)
+headroom  = max(solar_h - demand_h, 0), 10 AM-2 PM       (F36)
+place each appliance, biggest first, into the hours
+with the most headroom; report what does not fit         (F37)
+solar used at home = sum(min(solar_h, demand_h)) / sum(solar_h)   (F38)
+```
+
+The daily solar output is this system's own forecast for the chosen period
+(whole year, summer, monsoon or winter), and the energy placed comes from the
+appliances the user picked, so the plan changes when the panel size, the month
+or the appliances change. It reports energy and timing only. A shifted unit is
+only worth money when it would otherwise be exported at Rs 2.25 (or earns the
+ToU concession), which is what F19-F24 value, so that figure stays the single
+source of the rupee number.
+
+The hourly shapes and the 40 % daytime share are adapted from the partner
+team's prototype (`solar_load_shifting_app`). The shift share of that prototype
+(a fixed 10.7 % of consumption) was replaced by the appliance model.
+
 ---
 
 ## 10. Panel technology recommendation
@@ -342,7 +392,7 @@ MGVCL connection.
 
 ### Best-value offset (F32)
 
-For each target offset from 50% to 100% (5% steps) the app re-runs the whole
+For each target offset from 50% to 100% (5% steps; to 150% in positive-offset mode) the app re-runs the whole
 chain - sizing (F2-F3), 25-year yield (F4-F6), monthly netting, subsidy and
 NPV (F12-F16) - and reports the offset with the highest NPV. This is why
 "install as much as possible" is not automatically the best advice: past the
@@ -352,14 +402,17 @@ often lowers NPV.
 ### Practical advice (F33)
 
 Conditional items fire from the result: shade survey, roof is the limit,
-sanctioned-load increase, likely oversizing, offset above 90%, bifacial on a
+sanctioned-load increase, likely oversizing, offset above 90% (replaced by
+selling-surplus notes in positive-offset mode), bifacial on a
 dark roof, long payback. Always-on items cover dry-season cleaning, subsidy
 and net-metering paperwork, keeping nameplate documents, and the fact that a
 grid-tied inverter gives no backup without a battery.
 
 ## 12. What the model does not claim
 
-- Hourly load matching or battery dispatch (monthly energy balance only).
+- Metered hourly load matching or battery dispatch. The money model is a
+  monthly energy balance; the hourly plan is a typical-day estimate of timing,
+  not a measurement of the home.
 - A measured degradation rate for a specific roof.
 - Exact loss attribution from a single snapshot (only bands).
 - Fault diagnosis (hot spots, PID, micro-cracks) from a survey reading.

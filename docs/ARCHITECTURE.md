@@ -15,7 +15,7 @@
 ┌──────────────────────────▼────────────────────────────────────┐
 │  Engines - core/  (pure Python, no UI, no pandas)             │
 │  units · irradiance · sizing · degradation · tariff ·          │
-│  finance · load_shift · recommend · design                     │
+│  finance · load_shift · load_profile · recommend · design      │
 └──────────────────────────┬────────────────────────────────────┘
                            │
 ┌──────────────────────────▼────────────────────────────────────┐
@@ -53,6 +53,10 @@ with plain `unittest` and reused from a notebook or a script.
    then computes payback, NPV, IRR and LCOE (F8-F18).
 5. **Advice.** `core.recommend.score_panels` ranks the technologies (F29);
    `core.load_shift.estimate_load_shift` values appliance shifting (F19-F24).
+   When the user opens the hourly plan in the Tips tab, the separate request
+   `POST /api/load-profile` calls `core.load_profile.build_profile` (F34-F38)
+   to place the shiftable energy in the sunny hours; it is not part of
+   `/api/calculate`.
 6. **Output.** The UI renders the summary and tabs; `report.pdf_builder`
    turns the same computed objects into the downloadable PDF.
 
@@ -70,6 +74,8 @@ with plain `unittest` and reused from a notebook or a script.
 | 8 | Weighted matrix for panel choice | 20 unlabelled records cannot train or validate a model | ML classifier |
 | 9 | Policy constants in one dated place | Tariffs and subsidies change quarterly | Inline rupee literals |
 | 10 | Local-first, no database | Privacy of bills and zero deployment complexity for a student project | Server-side storage |
+| 11 | Positive offset is an explicit opt-in (`allow_surplus` in the engine, `sell_surplus` in the API) | Sizing above 100 % changes the economics (extra units earn only the export rate), so the default keeps the 100 % ceiling and the 50-100 % results unchanged | Raising the global limit to 150 % |
+| 12 | The hourly load-shifting plan is a separate engine and endpoint, and reports energy and timing only | Under monthly net metering a self-consumed unit is not automatically a saving, so the rupee value stays with `load_shift.py` (F19-F24) and the plan never shows a second money figure | Folding hourly maths into `load_shift.py`, or valuing every shifted kWh at the import rate |
 
 ## 4. Extending the system
 
@@ -80,6 +86,9 @@ with plain `unittest` and reused from a notebook or a script.
   `billing/schemas.py` if needed.
 - **New panel technology:** add a `PanelOption` in `core/recommend.py` and a
   `TechnologyPreset` in `core/degradation.py`.
+- **Hourly plan shapes:** the 6 AM-6 PM demand and solar shapes and the
+  40 % daytime share are constants at the top of `core/load_profile.py`; change
+  them there and update the test that checks they sum correctly.
 - **New formula:** implement it in `core/`, add a row to
   `docs/FORMULAS.md`, and a unit test with a hand-computed expected value.
 - **New field-survey batch:** replace the workbook, rerun
@@ -92,7 +101,12 @@ with plain `unittest` and reused from a notebook or a script.
   interval (±0.03-0.04), not a continuous performance monitor.
 - Monthly consumption is assumed uniform when only an annual figure is
   available; the seasonal generation shape is modelled but the load shape
-  is not.
+  is not. The hourly plan uses one typical daytime demand curve and one
+  sunny-day solar curve (scaled to the month's output), not measurements of
+  the home.
+- Positive offset is capped at 150 %, limited by the roof, and not checked
+  against MGVCL's written rules for the sanctioned load; confirm those with
+  MGVCL before buying a larger system.
 - Photo OCR on angled, low-contrast bills is best-effort (see
   `docs/DATA-AND-PRIVACY.md`).
 - The degradation presets are literature- and warranty-based; they are not a

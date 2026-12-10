@@ -41,6 +41,7 @@ No Streamlit, no pandas, no file or network access.
 | `tariff.py` | GERC FY2026-27 slabs (F8), fixed charges (F9), FPPPA (F10), duty (F11), marginal rate, tariff escalation. |
 | `finance.py` | PM Surya Ghar subsidy (F18), monthly net metering (F12), annual savings (F13), payback (F14), NPV (F15), IRR (F16), LCOE (F17), 25-year cash flow with inverter replacement. |
 | `load_shift.py` | Appliance library, shiftable energy (F19-F20), seasonal export estimate (F21), avoided export (F22), value (F23), bill reduction (F24). |
+| `load_profile.py` | Hour-by-hour load-shifting plan (F34-F38): 6 AM-6 PM demand and solar shapes, placement of the picked appliances into sunny hours, per-appliance best run window, self-consumption before and after. Energy and timing only; additive, nothing else imports it except `api/service.py`. |
 | `recommend.py` | Panel option library and weighted scoring matrix (F29) with per-factor scores and weakest factor. |
 | `design.py` | Panel-count options (F30), inverter sizing (F31), best-value offset sweep (F32) and the practical advice checklist (F33). |
 
@@ -49,7 +50,7 @@ No Streamlit, no pandas, no file or network access.
 | File | Purpose |
 |---|---|
 | `__init__.py` | Package marker. |
-| `main.py` | FastAPI app with `/api/health`, `/api/meta`, `/api/calculate`, `/api/report`, `/api/bill/status`, `/api/bill/scan`, CORS middleware, and static `frontend/dist/` serving. |
+| `main.py` | FastAPI app with `/api/health`, `/api/meta`, `/api/calculate`, `/api/report`, `/api/load-profile`, `/api/load-profile.xlsx`, `/api/bill/status`, `/api/bill/scan`, CORS middleware, and static `frontend/dist/` serving. |
 | `schemas.py` | Pydantic request/response models mirroring sidebar/mobile inputs and engine outputs. |
 | `service.py` | Orchestrates `core/`, `billing/`, and `report/` with no duplicated physics/financial math. |
 
@@ -77,6 +78,7 @@ No Streamlit, no pandas, no file or network access.
 | File | Purpose |
 |---|---|
 | `__init__.py` | Package marker. |
+| `profile_xlsx.py` | `build_profile_xlsx`: Excel export (Summary, Hourly, Schedule) of the hour-by-hour load-shifting plan. |
 | `pdf_builder.py` | `ReportData` and `build_report_pdf`: inputs, sizing, matplotlib degradation chart, economics, year table, sources, footer. |
 
 ## `config/`
@@ -110,6 +112,8 @@ No Streamlit, no pandas, no file or network access.
 | `test_degradation.py` | First-year formula, compounding, closed-form sum, monotonicity, retention, scenario ordering, presets. |
 | `test_tariff.py` | Slab boundaries 50/100/250, fixed-charge bands, full bill breakdown, marginal rate, escalation. |
 | `test_finance.py` | Subsidy tiers, monthly netting cases, payback interpolation, NPV, IRR, inverter replacement, escalation/export sensitivity. |
+| `test_load_profile.py` | Hourly plan: shapes normalised, energy conserved, only window hours used, never above headroom, self-consumption rises, unplaced energy reported, validation; API: month changes output, money matches `load_shift`, `/api/calculate` unchanged, Excel export. |
+| `test_revenue.py` | Positive offset: default 100 % cap kept, `allow_surplus` sizing and ceiling, roof still limits, API needs `sell_surplus`, advice/sweep change, PDF, normal numbers unchanged, six roof surfaces. |
 | `test_load_shift.py` | Appliance energy, seasonal export, ToU-only value, export arbitrage, bill %, validation. |
 | `test_recommend.py` | Weight sum, ranking, technology-specific scores, shading/albedo effects, roof constraint, invalid inputs. |
 | `test_design.py` | Panel counts and roof fit, inverter sizing, offset sweep, advice rules. |
@@ -124,7 +128,7 @@ No Streamlit, no pandas, no file or network access.
 | `capacitor.config.json`, `.env.example` | Capacitor Android/iOS wrapper config and optional `VITE_API_BASE` template. |
 | `scripts/check-i18n.mjs`, `make_splash_image.py` | i18n key-parity validator (`en`, `hi`, `gu`) and splash asset helper. |
 | `src/main.jsx`, `src/api.js`, `src/useCalculation.js`, `src/format.js` | Entry switcher (`/` SolarScope vs `?view=classic`), backend HTTP client, calculation hook, number formatters. |
-| `src/app/` | SolarScope mobile-first UI: `screens/` (`Splash`, `Onboarding`, `Main`), `tabs/` (`Home`, `Money`, `Panels`, `Tips`, `Me`), `components/` (`BillScan`, `ui`), `art/`, `i18n/` (`en`, `hi`, `gu`), `store.jsx`, `storage.js`, `speech.js`, `native.js`. |
+| `src/app/` | SolarScope mobile-first UI: `screens/` (`Splash`, `Onboarding`, `Main`), `tabs/` (`Home`, `Money`, `Panels`, `Tips`, `Me`), `components/` (`BillScan`, `HourlyPlan`, `ui`), `art/`, `i18n/` (`en`, `hi`, `gu`), `store.jsx`, `storage.js`, `speech.js`, `native.js`. |
 | `src/classic/` | Classic desktop sidebar layout (`ClassicApp.jsx`, `components/`, `styles.css`). |
 
 ## `docs/`

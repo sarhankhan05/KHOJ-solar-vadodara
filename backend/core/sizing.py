@@ -31,6 +31,11 @@ from .units import DAYS_PER_YEAR
 #: PM Surya Ghar subsidy saturates at 3 kWp (zero marginal subsidy above it).
 CENTRAL_SUBSIDY_CAP_KWP = 3.0
 
+#: Highest target offset the "sell extra units to MGVCL" (positive offset) mode
+#: will size for. Only reachable with ``allow_surplus=True``; the default
+#: behaviour stays capped at 100 %.
+MAX_SURPLUS_OFFSET = 1.5
+
 
 def specific_yield_kwh_per_kwp(psh: float, pr: float) -> float:
     """F1: annual specific yield in kWh per kWp.
@@ -57,12 +62,15 @@ class SizingInput:
     usable_roof_area_m2: float | None = None
     area_per_kwp_m2: float = 7.0
     sanctioned_load_kw: float | None = None
+    #: Positive-offset mode: size above 100 % and sell the extra units.
+    allow_surplus: bool = False
 
     def __post_init__(self) -> None:
         if self.annual_consumption_kwh <= 0:
             raise ValueError("annual_consumption_kwh must be > 0")
-        if not 0 < self.target_offset <= 1:
-            raise ValueError("target_offset must be in (0, 1]")
+        max_offset = MAX_SURPLUS_OFFSET if self.allow_surplus else 1.0
+        if not 0 < self.target_offset <= max_offset:
+            raise ValueError(f"target_offset must be in (0, {max_offset:g}]")
         if self.psh <= 0:
             raise ValueError("psh must be > 0")
         if not 0 < self.pr <= 1:

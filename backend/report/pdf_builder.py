@@ -56,6 +56,7 @@ class ReportData:
     export_rate_inr: float = 2.25
     tariff_escalation: float = 0.03
     discount_rate: float = 0.07
+    sell_surplus: bool = False
 
 
 def _inr(value: float) -> str:
@@ -218,7 +219,11 @@ def build_report_pdf(data: ReportData) -> bytes:
                     "Shadow-free roof",
                     f"{data.roof_area_m2:,.1f} m2 ({data.roof_type})",
                 ],
-                ["Target offset", f"{data.target_offset:.0%} of annual consumption"],
+                [
+                    "Target offset",
+                    f"{data.target_offset:.0%} of annual consumption"
+                    + (" (extra units sold to MGVCL)" if data.sell_surplus else ""),
+                ],
                 ["Panel technology", data.technology_label],
                 [
                     "Solar resource / PR",

@@ -5,8 +5,8 @@ The React app in `frontend/` is now **SolarScope**: a phone-first design that yo
 ## What the person sees
 
 1. **Opening animation** (about 11 seconds, tap **Skip** any time): sunrise over Vadodara, a ray of sunlight landing on a solar panel, a home powering up, then the **SolarScope** name.
-2. **Setup**: eight one-question screens (language, name, electricity use, meter load, roof size, roof material, goal, check). Big buttons, pictures instead of jargon, a **Listen** button that reads each question aloud when the phone has a voice for the chosen language. Answers are saved on the phone, so this happens once.
-3. **Dashboard** with five tabs: **Home** (sun-and-house picture matching time of day and panel count, Sun Ring, monthly bill bars, net monthly savings including export credits), **Money** (payback, 25-year NPV, cash-flow chart, best-value offset curve, 25-year degradation band, year-by-year table), **Panels** (540–590 Wp comparison, inverter DC/AC ratio, shading & translated limit notices, weighted panel ranking), **Tips** (prioritized checklist + interactive daytime load-shifting share controls), **Me** (bill upload shortcut, language/text size, PDF report, and full advanced settings).
+2. **Setup**: eight one-question screens (language, name, electricity use, meter load, roof size, roof material, goal, check). Roof size shows a range on each option (up to 600, 600-1,000, 1,000-1,600 and over 1,600 sq ft, or the m² equivalents). Roof material has six pictures, the sixth being **Others / not sure**. The goal step offers *some*, *most*, *almost all* of the bill, or **Earn from extra power**: a bigger system (110, 125 or 150 % of use) whose extra units are sold to MGVCL. Big buttons, pictures instead of jargon, a **Listen** button that reads each question aloud when the phone has a voice for the chosen language. Answers are saved on the phone, so this happens once.
+3. **Dashboard** with five tabs: **Home** (sun-and-house picture matching time of day and panel count, Sun Ring, monthly bill bars, net monthly savings including export credits), **Money** (payback, 25-year NPV, cash-flow chart, a *selling extra power* card in positive-offset mode, best-value offset curve, 25-year degradation band, year-by-year table), **Panels** (540–590 Wp comparison, inverter DC/AC ratio, shading & translated limit notices, weighted panel ranking), **Tips** (prioritized checklist + interactive daytime load-shifting share controls + an hour-by-hour plan: a chart of home use, shifted appliances and solar power from 6 am to 6 pm, the best time to run each appliance, a choice of whole year, summer, monsoon or winter, and an Excel download), **Me** (bill upload shortcut, language/text size, PDF report, and full advanced settings).
 
 Languages: English, Hindi, Gujarati. Text size: Normal, Large, Extra large (Me tab). The detailed original screens are still available: **Me → Open the detailed view**, or add `?view=classic` to the address.
 
@@ -16,6 +16,7 @@ Languages: English, Hindi, Gujarati. Text size: Normal, Large, Extra large (Me t
 | --- | --- |
 | `frontend/src/app/screens/` | Splash, Onboarding (setup), Main (tabs and bottom navigation) |
 | `frontend/src/app/tabs/` | Home, Money, Panels, Tips, Me |
+| `frontend/src/app/components/HourlyPlan.jsx` | The optional hour-by-hour plan shown in Tips |
 | `frontend/src/app/art/` | The drawings: SunHero, SunRing, BillBars, roof pictures |
 | `frontend/src/app/i18n/` | `en.js`, `hi.js`, `gu.js`, `tips.js` (advice text), `labels.js` |
 | `frontend/src/app/theme.css` | Colours, type, buttons, the panel-cell card shape |

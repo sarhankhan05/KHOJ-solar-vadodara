@@ -65,6 +65,7 @@ ROOF_ALBEDO: dict[str, tuple[float, float]] = {
     "China mosaic": (0.35, 0.55),
     "White cool roof": (0.65, 0.88),
     "Metal sheet": (0.20, 0.60),
+    "Others": (0.20, 0.50),
 }
 
 FACTOR_LABELS: dict[str, str] = {

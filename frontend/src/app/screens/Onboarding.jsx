@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { m2ToSqft, roundTo, sqftToM2 } from '../../format';
-import { GoalArt, RoofArt, SizeArt, UsageArt } from '../art/RoofArt';
+import { GoalArt, RevenueArt, RoofArt, SizeArt, UsageArt } from '../art/RoofArt';
 import BillScan from '../components/BillScan';
 import { Choice, Icon, Listen, Stepper, Tip } from '../components/ui';
 import { LANGUAGES, useT } from '../i18n';
@@ -10,8 +10,14 @@ import './onboarding.css';
 
 const STEPS = ['lang', 'name', 'usage', 'load', 'roof', 'surface', 'goal', 'review'];
 const USAGE = [150, 300, 500, 800];
-const SIZE_SQFT = [400, 800, 1200, 2000];
+const SIZE_SQFT = [400, 800, 1200, 2000]; // the value a tap on each option fills in
+// Each size option covers a range (sq ft): [from, to]; null means no upper limit.
+const SIZE_RANGE_SQFT = [[0, 600], [600, 1000], [1000, 1600], [1600, null]];
 const GOALS = [{ pct: 60, share: 0.6 }, { pct: 85, share: 0.85 }, { pct: 100, share: 1 }];
+// "Earn from extra power": panels bigger than the bill needs, extra units sold to MGVCL.
+const REVENUE_DEFAULT = 125;
+const REVENUE_LEVELS = [110, 125, 150];
+const nice = (n) => Math.round(n).toLocaleString('en-IN');
 
 export default function Onboarding({ meta, onDone }) {
   const { t, lang } = useT();
@@ -43,7 +49,17 @@ export default function Onboarding({ meta, onDone }) {
   }[step];
 
   const usageIdx = USAGE.indexOf(profile.monthly_kwh);
-  const sizeIdx = SIZE_SQFT.findIndex((s) => Math.abs(m2ToSqft(profile.roof_m2) - s) < 6);
+  const roofSqft = m2ToSqft(profile.roof_m2);
+  const sizeIdx = SIZE_RANGE_SQFT.findIndex(([from, to]) => roofSqft >= from && (to == null || roofSqft < to));
+  const unitName = sqft ? t('unit.sqft') : t('unit.m2');
+  const conv = (v) => (sqft ? v : Math.round(sqftToM2(v) / 5) * 5);
+  const rangeText = (k) => {
+    const [from, to] = SIZE_RANGE_SQFT[k];
+    if (from === 0) return t('onb.roof.range.up', { a: nice(conv(to)), u: unitName });
+    if (to == null) return t('onb.roof.range.over', { a: nice(conv(from)), u: unitName });
+    return t('onb.roof.range.mid', { a: nice(conv(from)), b: nice(conv(to)), u: unitName });
+  };
+  const revenue = !!profile.sell_surplus;
 
   return (
     <div className="screen onb">
@@ -124,7 +140,7 @@ export default function Onboarding({ meta, onDone }) {
               <div className="choices two">
                 {SIZE_SQFT.map((s, k) => (
                   <Choice key={s} on={sizeIdx === k} art={<SizeArt level={k} />} title={t(`onb.roof.${k + 1}`)}
-                    sub={sqft ? `≈ ${s} ${t('unit.sqft')}` : `≈ ${Math.round(sqftToM2(s))} ${t('unit.m2')}`}
+                    sub={rangeText(k)}
                     onClick={() => patchProfile({ roof_m2: Math.round(sqftToM2(s) * 100) / 100 })} />
                 ))}
               </div>
@@ -150,10 +166,24 @@ export default function Onboarding({ meta, onDone }) {
             <div className="stack">
               <div className="choices">
                 {GOALS.map((g) => (
-                  <Choice key={g.pct} on={profile.offset_pct === g.pct} art={<GoalArt share={g.share} />} title={t(`onb.goal.${g.pct}`)}
-                    sub={t(`onb.goal.${g.pct}.sub`)} onClick={() => patchProfile({ offset_pct: g.pct })} />
+                  <Choice key={g.pct} on={!revenue && profile.offset_pct === g.pct} art={<GoalArt share={g.share} />} title={t(`onb.goal.${g.pct}`)}
+                    sub={t(`onb.goal.${g.pct}.sub`)} onClick={() => patchProfile({ offset_pct: g.pct, sell_surplus: false })} />
                 ))}
+                <Choice on={revenue} art={<RevenueArt />} title={t('onb.goal.rev')} sub={t('onb.goal.rev.sub')}
+                  onClick={() => patchProfile({ offset_pct: revenue ? profile.offset_pct : REVENUE_DEFAULT, sell_surplus: true })} />
               </div>
+              {revenue && (
+                <div className="cell on"><div className="in stack">
+                  <strong>{t('onb.goal.rev.q')}</strong>
+                  <div className="chips" role="group" aria-label={t('onb.goal.rev.q')}>
+                    {REVENUE_LEVELS.map((v) => (
+                      <button key={v} type="button" className={`chip ${profile.offset_pct === v ? 'on' : ''}`} aria-pressed={profile.offset_pct === v}
+                        onClick={() => patchProfile({ offset_pct: v, sell_surplus: true })}>{t(`onb.goal.rev.${v}`)} · {v}%</button>
+                    ))}
+                  </div>
+                  <Tip>{t('onb.goal.rev.tip')}</Tip>
+                </div></div>
+              )}
             </div>
           )}
 
@@ -164,7 +194,7 @@ export default function Onboarding({ meta, onDone }) {
                 ['load', t('review.load'), `${profile.load_kw} kW`],
                 ['roof', t('review.roof'), `${area} ${sqft ? t('unit.sqft') : t('unit.m2')}`],
                 ['surface', t('review.surface'), roofLabel(t, profile.roof_type)],
-                ['goal', t('review.goal'), `${profile.offset_pct}%`],
+                ['goal', t('review.goal'), revenue ? t('review.goal.rev', { pct: profile.offset_pct }) : `${profile.offset_pct}%`],
               ].map(([s, label, value]) => (
                 <div className="cell" key={s}><div className="in review-row">
                   <div><div className="muted">{label}</div><div className="review-val">{value}</div></div>

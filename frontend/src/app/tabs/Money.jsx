@@ -120,6 +120,32 @@ export default function Money({ data }) {
         </div></div>
       </div>
 
+      {data.revenue?.enabled && (
+        <div className="card stack sm">
+          <h2>{t('money.rev.title')}</h2>
+          <p className="muted">{t('money.rev.d')}</p>
+          {data.revenue.export_kwh_year1 > 1 ? (
+            <>
+              <div className="tiles">
+                <div className="tile cell"><div className="in">
+                  <span className="k">{t('money.rev.units')}</span>
+                  <span className="n">{n0(data.revenue.export_kwh_year1)}</span>
+                  <span className="d">kWh</span>
+                </div></div>
+                <div className="tile cell"><div className="in">
+                  <span className="k">{t('money.rev.income')}</span>
+                  <span className="n" style={{ color: 'var(--leaf)' }}>{rs(data.revenue.export_income_year1_inr)}</span>
+                  <span className="d">@ ₹{data.revenue.export_rate_inr.toFixed(2)}/kWh</span>
+                </div></div>
+              </div>
+              <p>{t('money.rev.share', { pct: Math.round(data.revenue.share_of_savings * 100) })}</p>
+            </>
+          ) : (
+            <p>{t('money.rev.none')}</p>
+          )}
+        </div>
+      )}
+
       {offsetRows.length > 0 && (
         <div className="card stack sm">
           <h2>{t('money.offset')}</h2>

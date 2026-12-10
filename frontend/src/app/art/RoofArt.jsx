@@ -47,6 +47,17 @@ export function RoofArt({ kind, size = 64 }) {
           {Array.from({ length: 16 }, (_, i) => <path key={i} d={`M${i * 4 - 6} 0 L${i * 4 + 14} 64`} stroke={i % 2 ? '#d5dce4' : '#6f7a88'} strokeWidth="2" />)}
         </g>
       )}
+      {kind === 'Others' && (
+        <g clipPath={`url(#${id})`}>
+          <rect width="60" height="64" fill="#b9ad98" />
+          <path d="M6 20 30 8l24 12-24 12Z" fill="#cbc1ae" />
+          {[[13, 26], [20, 33], [27, 25], [34, 30], [41, 24], [47, 31], [24, 41], [37, 40], [44, 38], [16, 38]].map(([x, y], i) => (
+            <circle key={i} cx={x} cy={y} r={i % 3 === 0 ? 2.2 : 1.4} fill={i % 2 ? '#8b8068' : '#a39983'} />
+          ))}
+          <path d="M8 44 24 38l14 6 16-8" fill="none" stroke="#7e7460" strokeWidth="1.2" strokeDasharray="3 3" />
+          <text x="30" y="30" textAnchor="middle" fontSize="15" fontWeight="800" fill="#0e2247" opacity="0.55">?</text>
+        </g>
+      )}
       <path d={slab} fill="none" stroke="#0e2247" strokeWidth="2" strokeLinejoin="round" />
       <path d="M6 20 30 32l24-12M30 32v24" fill="none" stroke="#0e2247" strokeWidth="1.4" strokeLinejoin="round" />
     </svg>
@@ -84,6 +95,20 @@ export function GoalArt({ share }) {
       <clipPath id={`g${share}`}><rect x="14" y="6" width="36" height="44" rx="4" /></clipPath>
       <rect x="14" y={50 - 44 * share} width="36" height={44 * share} fill="#12805a" opacity="0.85" clipPath={`url(#g${share})`} />
       <path d="M20 14h24M20 22h16" stroke="#0e2247" strokeWidth="2" strokeLinecap="round" opacity="0.6" />
+    </svg>
+  );
+}
+
+/** Goal drawing for "earn from extra power": a bill that is already empty, plus coins coming in. */
+export function RevenueArt() {
+  return (
+    <svg width="64" height="56" viewBox="0 0 64 56" aria-hidden="true" style={{ flex: 'none' }}>
+      <rect x="6" y="4" width="36" height="48" rx="6" fill="#fff" stroke="#0e2247" strokeWidth="2.2" />
+      <rect x="8" y="6" width="32" height="44" rx="4" fill="#12805a" opacity="0.85" />
+      <path d="M14 14h20M14 22h12" stroke="#fff" strokeWidth="2" strokeLinecap="round" opacity="0.8" />
+      <circle cx="47" cy="38" r="11" fill="#ffd25a" stroke="#f08a00" strokeWidth="2.2" />
+      <text x="47" y="43" textAnchor="middle" fontSize="14" fontWeight="800" fill="#7a4a00">₹</text>
+      <path d="M47 12v10M42 17l5-5 5 5" fill="none" stroke="#f08a00" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }

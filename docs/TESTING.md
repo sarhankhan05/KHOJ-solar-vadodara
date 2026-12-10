@@ -7,7 +7,7 @@ cd backend
 python -m unittest discover -s tests -v
 ```
 
-Current status: **152 tests, 0 failures** (`1` skip for the `"OCR stack missing"` guard when Tesseract is installed; `3` `TestPhotoPipeline` checks also skip unless `tesseract` is on `PATH`). Run `cd frontend && npm run check:i18n` to verify English, Hindi, and Gujarati translation parity.
+Current status: **180 tests, 0 failures** (`1` skip for the `"OCR stack missing"` guard when Tesseract is installed; `3` `TestPhotoPipeline` checks also skip unless `tesseract` is on `PATH`). Run `cd frontend && npm run check:i18n` to verify English, Hindi, and Gujarati translation parity.
 
 ## Test groups
 
@@ -18,6 +18,8 @@ Current status: **152 tests, 0 failures** (`1` skip for the `"OCR stack missing"
 | `test_tariff.py` | 6 | Slab boundaries at 50/100/250, fixed-charge bands, FPPPA/duty, marginal rate, escalation |
 | `test_finance.py` | 17 | Subsidy tiers, netting, surplus, payback, NPV, IRR, inverter year, sensitivity |
 | `test_load_shift.py` | 12 | Appliance energy, seasonal export, ToU only, export arbitrage, %, validation |
+| `test_load_profile.py` | 17 | Hourly plan: normalised shapes, energy conservation, window and headroom limits, self-consumption, unplaced energy, validation, month effect, money matches `load_shift`, `/api/calculate` unchanged, Excel export |
+| `test_revenue.py` | 11 | Positive offset: 100 % cap by default, `allow_surplus` sizing and 150 % ceiling, roof limit, API opt-in, advice and sweep, PDF, normal results unchanged, sixth "Others" roof surface |
 | `test_recommend.py` | 8 | Weights sum, ranking, per-technology scores, shading/albedo, roof constraint |
 | `test_design.py` | 16 | Panel counts, roof fit, inverter sizes, offset sweep, advice rules |
 | `test_survey.py` | 11 | Forms parsing (including Unicode minus), geofence, duplicates, PR metrics, calibration |

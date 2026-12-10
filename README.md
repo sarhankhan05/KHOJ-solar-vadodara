@@ -23,7 +23,8 @@ frontend. The original Streamlit app is kept in `backend/app.py`.
 | **Payback & ROI** | Payback year, NPV, IRR, LCOE, cumulative cash position, inverter replacement |
 | **Panel technology advice** | Explainable weighted matrix for Poly / Mono PERC / TOPCon / HJT / Bifacial |
 | **Hardware recommendations** | Panel count for 540-590 Wp modules, inverter size, and the best-value target offset |
-| **Load shifting** | Value of moving appliances into solar hours, honestly priced under net metering |
+| **Load shifting** | Value of moving appliances into solar hours, honestly priced under net metering, plus an hour-by-hour plan of when to run each appliance (Excel download) |
+| **Positive offset** | Optional goal to size above 100 % and sell the extra units to MGVCL; sizing, payback, best-value sweep, advice and the PDF all adapt |
 | **Bill scanner** | Digital MGVCL PDFs (text + page render fallback via pypdfium2), portal e-bills, pasted text; printed/Gujarati spot bill & photo OCR via Tesseract |
 | **PDF report** | Two-page downloadable summary with assumptions and sources |
 
@@ -106,7 +107,7 @@ cd backend
 python -m unittest discover -s tests -v
 ```
 
-Expected: 152 tests run with 0 failures (`test_api.py` also verifies that the API
+Expected: 180 tests run with 0 failures (`test_api.py` also verifies that the API
 returns the same numbers as the Streamlit app for the same inputs; 4 OCR-stack
 tests skip depending on whether Tesseract is on `PATH`). For the frontend:
 
@@ -164,15 +165,18 @@ Opening <http://localhost:8000> (or <http://localhost:5173> in dev mode) launche
 
 1. **Setup wizard** - enter monthly units and sanctioned load (manually or via
    the **Upload bill** modal supporting photos, PDFs, or pasted e-bill text),
-   shaded roof area, shading level, and daytime appliances.
+   roof size (each option shows its range), roof material (six options
+   including *Others*), and the goal: remove part of the bill, or **earn from
+   extra power** by selling surplus units to MGVCL.
 2. **Home** - recommended kWp capacity, 25-year degradation band, roof fit,
    system/tariff assumptions, and PDF report download.
 3. **Money** - PM Surya Ghar subsidy, net cost, payback, 25-year NPV offset curve,
    bill reduction, and financing/advanced options.
 4. **Panels** - Mono PERC, TOPCon, and Bifacial comparison with wattage presets
    (540 / 545 / 550 Wp) and per-factor scores.
-5. **Tips** - daytime appliance shifting savings with live share sliders, tariff
-   slab breakdown, and next-step checklist.
+5. **Tips** - daytime appliance shifting savings with live share sliders, an
+   hour-by-hour plan of when to run each appliance (whole year, summer,
+   monsoon or winter, with Excel download), and the next-step checklist.
 6. **Me** - saved profile editor, language switcher, PDF report export, and bill
    re-upload.
 
@@ -199,6 +203,7 @@ solar-vadodara/
 │  │  ├─ tariff.py           GERC slabs, fixed charges, FPPPA, duty
 │  │  ├─ finance.py          subsidy, net metering, payback, NPV, IRR, LCOE
 │  │  ├─ load_shift.py       appliance shifting value
+│  │  ├─ load_profile.py     hour-by-hour load-shifting plan
 │  │  ├─ recommend.py        panel technology matrix
 │  │  └─ design.py           panel count, inverter, best-value offset, advice
 │  ├─ billing/            MGVCL bill ingestion (schema, validation, parser, OCR)
@@ -233,7 +238,7 @@ fit together is in [`docs/REACT-FRONTEND.md`](docs/REACT-FRONTEND.md).
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Layers, data flow, design decisions |
 | [`docs/FILE-REFERENCE.md`](docs/FILE-REFERENCE.md) | What every file does |
 | [`docs/CALCULATIONS.md`](docs/CALCULATIONS.md) | How everything is calculated, with worked examples |
-| [`docs/FORMULAS.md`](docs/FORMULAS.md) | Formula register (F1-F29) with sources |
+| [`docs/FORMULAS.md`](docs/FORMULAS.md) | Formula register (F1-F38) with sources |
 | [`docs/DATA-AND-PRIVACY.md`](docs/DATA-AND-PRIVACY.md) | Survey fields, bill formats, privacy rules |
 | [`docs/TESTING.md`](docs/TESTING.md) | Test layout and how to add tests |
 | [`docs/UI-DESIGN.md`](docs/UI-DESIGN.md) | Why the interface looks and reads the way it does |

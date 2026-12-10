@@ -6,6 +6,7 @@ const ROOF = {
   'China mosaic': 'roof.mosaic',
   'White cool roof': 'roof.white',
   'Metal sheet': 'roof.metal',
+  Others: 'roof.others',
 };
 export const roofLabel = (t, label) => (ROOF[label] ? t(ROOF[label]) : label);
 

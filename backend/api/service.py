@@ -32,6 +32,8 @@ from core.finance import (
     run_financial_model,
 )
 from core.irradiance import annual_average_psh
+from core.irradiance import MONTH_DAYS, monthly_energy_share
+from core.load_profile import ProfileInput as HourlyInput, build_profile
 from core.load_shift import (
     APPLIANCES,
     ApplianceShift,
@@ -40,7 +42,7 @@ from core.load_shift import (
     estimate_load_shift,
 )
 from core.recommend import RecommendationInput, score_panels
-from core.sizing import SizingInput, size_system
+from core.sizing import MAX_SURPLUS_OFFSET, SizingInput, size_system
 from core.tariff import bill_breakdown, marginal_rate_inr
 from report.pdf_builder import ReportData, build_report_pdf
 from survey.calibration import calibrated_performance_ratio
@@ -55,6 +57,9 @@ ROOF_ALBEDO: dict[str, tuple[float, float]] = {
     "China mosaic": (0.35, 0.55),
     "White cool roof": (0.65, 0.88),
     "Metal sheet": (0.20, 0.60),
+    # Anything else (gravel, asphalt, painted slab, mixed): a middle-of-the-road
+    # range, so the bifacial score is neither favoured nor penalised.
+    "Others": (0.20, 0.50),
 }
 
 #: Plain-language names for the recommendation factors (same as ``app.py``).
@@ -176,6 +181,7 @@ def compute(inp: CalcInput) -> Computation:
                 usable_roof_area_m2=inp.roof_m2,
                 area_per_kwp_m2=inp.area_per_kwp,
                 sanctioned_load_kw=load_kw,
+                allow_surplus=inp.sell_surplus,
             )
         )
         preset = get_preset(tech_key)
@@ -212,7 +218,10 @@ def compute(inp: CalcInput) -> Computation:
                 export_rate_inr=inp.export_rate,
                 tariff_escalation=inp.escalation_pct / 100.0,
                 discount_rate=inp.discount_pct / 100.0,
-            )
+            ),
+            # Revenue mode sweeps 50-150 %; the normal mode keeps 50-100 %.
+            max_offset=MAX_SURPLUS_OFFSET if inp.sell_surplus else 1.0,
+            allow_surplus=inp.sell_surplus,
         )
         best_offset = best_offset_by_npv(offset_scenarios)
 
@@ -223,7 +232,7 @@ def compute(inp: CalcInput) -> Computation:
                 roof_area_m2=inp.roof_m2,
                 roof_albedo=albedo_mid,
                 shading_level=inp.shading.lower(),
-                target_offset=offset,
+                target_offset=min(offset, 1.0),
             )
         )
         winner = panel_scores[0]
@@ -252,6 +261,12 @@ def compute(inp: CalcInput) -> Computation:
         monthly_surplus = (
             annual_export_kwh(base_forecast.first_year_energy_kwh, annual_consumption) / 12.0
         )
+        year1_months = annual_month_results(
+            generation_kwh=schedule[0],
+            annual_consumption_kwh=annual_consumption,
+            load_kw=load_kw,
+            export_rate_inr=inp.export_rate,
+        )
         advice = build_advice(
             shading_level=inp.shading.lower(),
             offset=offset,
@@ -262,6 +277,8 @@ def compute(inp: CalcInput) -> Computation:
             above_sanctioned_load="above_sanctioned_load" in sizing.flags,
             bifacial=winner.option.bifacial,
             roof_albedo=albedo_mid,
+            sell_surplus=inp.sell_surplus,
+            export_income_inr=sum(m.export_income_inr for m in year1_months),
         )
     except ValueError as exc:  # engine validation -> a readable message
         raise InputError(str(exc)) from exc
@@ -325,6 +342,7 @@ def payload(c: Computation) -> dict[str, Any]:
             "load_kw": c.inp.load_kw,
             "annual_consumption_kwh": c.annual_consumption,
             "offset": c.offset,
+            "sell_surplus": c.inp.sell_surplus,
             "psh": psh,
             "pr": pr,
             "area_per_kwp": c.inp.area_per_kwp,
@@ -381,6 +399,18 @@ def payload(c: Computation) -> dict[str, Any]:
             "winner_key": c.panel_scores[0].option.key,
             "shading": c.inp.shading,
         },
+        # Revenue (positive-offset) view: what is sold to MGVCL in year 1.
+        "revenue": {
+            "enabled": c.inp.sell_surplus,
+            "export_rate_inr": c.inp.export_rate,
+            "export_kwh_year1": sum(m.surplus_kwh for m in monthly),
+            "export_income_year1_inr": sum(m.export_income_inr for m in monthly),
+            "share_of_savings": (
+                sum(m.export_income_inr for m in monthly)
+                / max(sum(m.savings_inr for m in monthly), 1e-9)
+            ),
+            "max_offset": MAX_SURPLUS_OFFSET if c.inp.sell_surplus else 1.0,
+        },
         "load_shift": asdict(c.shift_result),
         "advice": [asdict(item) for item in c.advice],
     }
@@ -405,6 +435,7 @@ def report_pdf(c: Computation) -> bytes:
         export_rate_inr=c.inp.export_rate,
         tariff_escalation=c.inp.escalation_pct / 100.0,
         discount_rate=c.inp.discount_pct / 100.0,
+        sell_surplus=c.inp.sell_surplus,
     )
     return build_report_pdf(data)
 
@@ -456,3 +487,69 @@ def bill_status() -> dict[str, Any]:
     from billing.bill_ocr import ocr_status
 
     return ocr_status()
+
+
+def load_profile(inp: Any) -> dict[str, Any]:
+    """Hour-by-hour load-shifting plan (additive: reads ``compute``, changes nothing).
+
+    ``inp`` is an ``api.schemas.ProfileInput`` (a ``CalcInput`` plus ``month``).
+    """
+    c = compute(inp)
+    generation_year1 = c.schedule[0]
+    months = list(monthly_energy_share())
+    month = getattr(inp, "month", 0)
+    if month == 0:
+        period, days = "Average day of the year", 365
+        daily_generation = generation_year1 / days
+    else:
+        key = months[month - 1]
+        period, days = f"Average day in {key}", MONTH_DAYS[key]
+        daily_generation = generation_year1 * monthly_energy_share()[key] / days
+
+    by_key = {appliance.key: appliance for appliance in APPLIANCES}
+    shifts = tuple(
+        ApplianceShift(
+            appliance_key=key,
+            uses_per_day=by_key[key].typical_uses_per_day,
+            shift_share=inp.shift_share,
+        )
+        for key in inp.appliances
+    )
+    result = build_profile(
+        HourlyInput(
+            daily_consumption_kwh=inp.monthly_kwh * 12.0 / 365.0,
+            daily_generation_kwh=daily_generation,
+            shifts=shifts,
+        )
+    )
+    shift = c.shift_result
+    return {
+        "period": period,
+        "month": month,
+        "daily_consumption_kwh": inp.monthly_kwh * 12.0 / 365.0,
+        "daily_generation_kwh": daily_generation,
+        "system_kwp": c.sizing.final_kwp,
+        "rows": [asdict(r) for r in result.rows],
+        "schedule": [asdict(a) for a in result.schedule],
+        "summary": {
+            "shiftable_kwh_per_day": result.shiftable_kwh_per_day,
+            "placed_kwh_per_day": result.placed_kwh_per_day,
+            "unplaced_kwh_per_day": result.unplaced_kwh_per_day,
+            "self_consumption_before_pct": result.self_consumption_before_pct,
+            "self_consumption_after_pct": result.self_consumption_after_pct,
+            "solar_headroom_kwh": result.solar_headroom_kwh,
+            "peak_hours": list(result.peak_hours),
+        },
+        # The rupee value is the existing F19-F24 model, shown here for context only.
+        "money": {
+            "annual_value_inr": shift.annual_value_inr,
+            "bill_reduction_pct": shift.bill_reduction_pct,
+        },
+        "notes": list(result.notes),
+    }
+
+
+def load_profile_xlsx(inp: Any) -> bytes:
+    from report.profile_xlsx import build_profile_xlsx
+
+    return build_profile_xlsx(load_profile(inp))

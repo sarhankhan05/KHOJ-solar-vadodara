@@ -1,3 +1,4 @@
+import HourlyPlan from '../components/HourlyPlan';
 import { Icon, Listen, Tip } from '../components/ui';
 import { n1, rs } from '../fmt';
 import { useT } from '../i18n';
@@ -7,7 +8,7 @@ import { useStore } from '../store';
 
 const GROUPS = ['high', 'medium', 'info'];
 
-export default function Tips({ data, meta }) {
+export default function Tips({ data, meta, request }) {
   const { t, lang } = useT();
   const { profile, patchProfile } = useStore();
   const shift = data.load_shift;
@@ -92,6 +93,8 @@ export default function Tips({ data, meta }) {
           </details>
         )}
       </section>
+
+      {request && <HourlyPlan request={request} />}
     </div>
   );
 }

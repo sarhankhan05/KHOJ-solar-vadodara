@@ -54,6 +54,15 @@ export const downloadReport = async (body) => {
   return res.blob();
 };
 
+// Hour-by-hour load-shifting plan (optional extra; the rest of the app never needs it).
+export const loadProfile = async (body, signal) =>
+  (await request('/api/load-profile', json(body, signal))).json();
+
+export const downloadLoadProfile = async (body) => {
+  const res = await request('/api/load-profile.xlsx', json(body));
+  return res.blob();
+};
+
 export const billStatus = async () => (await request('/api/bill/status')).json();
 
 /**
