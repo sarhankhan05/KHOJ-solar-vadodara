@@ -47,6 +47,8 @@ belong in the code.
 | F37 | Placement of shifted loads | Largest appliance first; each fills the hours with the most headroom; energy that does not fit is reported as unplaced | Derived; shiftable kWh per appliance is F19 | `core/load_profile.py::build_profile` |
 | F38 | Self-consumption | `sum(min(s_h, demand_h)) / sum(s_h)` before and after F37 | Derived | `core/load_profile.py::build_profile` |
 
+F39-F52 (the load shifting guide: day model, shiftable share, best start, net-billing and net-metering value, loss energy, willingness sweep) are defined in `docs/LOAD-SHIFTING.md`, which also explains why moving a lossless load leaves the monthly net-metering bill unchanged.
+
 F34-F38 describe timing and energy only. The rupee value of load shifting is
 F19-F24; the hourly plan deliberately never produces a second money figure.
 

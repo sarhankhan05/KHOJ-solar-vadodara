@@ -291,6 +291,8 @@ Rs 25,000 in year 12, tariff escalation 3%/yr, discount 7%.
 
 ## 9. Load shifting
 
+> **Caveat.** F19-F24 below credit every moved unit with the avoided Rs 2.25 export. That is the value under *hourly* settlement (net billing). Under Gujarat's billing-cycle net metering, timing alone does not change the monthly bill. The load shifting guide (`docs/LOAD-SHIFTING.md`) reports both cases; in the app, the older figure is labelled as the hourly-billing case.
+
 Under monthly net metering, shifting an appliance into the solar window only
 changes the bill when it (a) avoids an export at Rs 2.25 by self-consuming a
 unit worth the marginal rate, or (b) earns the smart-meter ToU concession

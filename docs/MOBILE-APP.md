@@ -16,7 +16,8 @@ Languages: English, Hindi, Gujarati. Text size: Normal, Large, Extra large (Me t
 | --- | --- |
 | `frontend/src/app/screens/` | Splash, Onboarding (setup), Main (tabs and bottom navigation) |
 | `frontend/src/app/tabs/` | Home, Money, Panels, Tips, Me |
-| `frontend/src/app/components/HourlyPlan.jsx` | The optional hour-by-hour plan shown in Tips |
+| `frontend/src/app/components/shift/` | The load shifting guide shown in Tips (questions, plan, day, year, money, Excel) |
+| `frontend/src/app/components/HourlyPlan.jsx` | The earlier hour-by-hour plan (no longer shown in Tips) |
 | `frontend/src/app/art/` | The drawings: SunHero, SunRing, BillBars, roof pictures |
 | `frontend/src/app/i18n/` | `en.js`, `hi.js`, `gu.js`, `tips.js` (advice text), `labels.js` |
 | `frontend/src/app/theme.css` | Colours, type, buttons, the panel-cell card shape |

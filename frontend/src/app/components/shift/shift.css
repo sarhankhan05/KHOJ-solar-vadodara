@@ -1,0 +1,35 @@
+/* Load-shifting guide. Uses the app's tokens; sizes are rem so "Text size" scales it. */
+.sg h3 { font-family: var(--font-head); font-size: 1.2rem; color: var(--night); margin: 0; }
+.chip.small { min-height: 44px; padding: 0.3rem 0.9rem; font-size: 0.95rem; }
+.sg-step { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.sg-step { justify-content: space-between; }
+.sg-step > span:first-child { flex: 1 1 0; min-width: 6rem; font-weight: 700; }
+.sg-step .ctl { display: inline-flex; align-items: center; gap: 0.6rem; flex: none; }
+.sg-step button { width: 48px; height: 48px; border-radius: 50%; border: 0; background: var(--panel); color: #fff; font-size: 1.6rem; font-weight: 800; cursor: pointer; line-height: 1; }
+.sg-step button[disabled] { opacity: 0.35; }
+.sg-step output { min-width: 2.2rem; text-align: center; font-family: var(--font-head); font-weight: 800; font-size: 1.5rem; color: var(--night); }
+.sg-tabs { position: sticky; top: calc(var(--safe-top) + 4px); z-index: 5; padding: 0.3rem 0; background: var(--paper); flex-wrap: nowrap; overflow-x: auto; gap: 0.4rem; scrollbar-width: none; }
+.sg-tabs::-webkit-scrollbar { display: none; }
+.sg-tabs .chip { padding: 0.3rem 0.8rem; font-size: 0.98rem; flex: none; }
+.sg-busy { opacity: 0.55; transition: opacity 0.15s; }
+.sg-two { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; }
+.sg-two > div { display: grid; gap: 0.1rem; }
+.sg-two strong { font-family: var(--font-head); font-size: 1.5rem; color: var(--night); }
+.sg-two small { font-size: 0.85rem; font-weight: 600; }
+.sg-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.8rem; flex-wrap: wrap; }
+.sg-time { color: var(--leaf); font-weight: 800; }
+.sg-facts { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; font-size: 0.95rem; color: var(--ink-soft); font-weight: 600; }
+.sg-key { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; font-size: 0.9rem; font-weight: 700; }
+.sg-key i { display: inline-block; width: 14px; height: 10px; border-radius: 3px; margin-right: 0.3rem; }
+.sg-scale { display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--ink-soft); margin-top: 0.2rem; }
+.sg-scale i { flex: 0 0 90px; height: 10px; border-radius: 5px; background: linear-gradient(90deg, #fff, #12805a); border: 1px solid var(--line); }
+.sg-note { font-size: 0.9rem; }
+.sg-money { display: grid; gap: 0.25rem; }
+.sg-bar { display: grid; grid-template-columns: 7.4rem 1fr auto; align-items: center; gap: 0.5rem; font-size: 0.9rem; }
+.sg-bar .lbl { color: var(--ink-soft); font-weight: 700; }
+.sg-bar .track { background: #eef3fb; border-radius: 6px; height: 14px; overflow: hidden; }
+.sg-bar i { display: block; height: 100%; border-radius: 6px; }
+.sg-bar i.today { background: #7d93b8; }
+.sg-bar i.billing { background: var(--sun-deep); }
+.sg-bar i.neg { background: repeating-linear-gradient(45deg, var(--danger), var(--danger) 4px, #e6827c 4px, #e6827c 8px); }
+.sg-bar .val { font-weight: 800; min-width: 4.5rem; text-align: right; }

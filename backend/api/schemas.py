@@ -8,6 +8,8 @@ engine's own validation stays the final authority.
 
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import BaseModel, Field, model_validator
 
 
@@ -54,3 +56,26 @@ class ProfileInput(CalcInput):
 
     # 0 = average day of the year, 1-12 = an average day of that month (Jan-Dec).
     month: int = Field(0, ge=0, le=12)
+
+
+class ShiftItem(BaseModel):
+    """One appliance for the load-shifting guide, with optional size and weekly uses."""
+
+    key: str
+    size: str | None = None
+    uses_per_week: float | None = Field(None, ge=0, le=56)
+
+
+class ShiftGuideInput(CalcInput):
+    """The load-shifting guide: the same household inputs plus the person's routine.
+
+    ``shift_items`` lists the appliances with their sizes and weekly uses. If it
+    is left out, the plain ``appliances`` list is used with default sizes (so
+    older callers keep working). ``shift_share`` is how willing the person is
+    to move things (0-1).
+    """
+
+    shift_items: list[ShiftItem] | None = None
+    presence: Literal["mostly", "sometimes", "rarely"] = "sometimes"
+    automation: bool = False
+    custom_shape: list[float] | None = Field(None, min_length=24, max_length=24)

@@ -47,7 +47,9 @@ const dynamic = {
   'factor.': ['roof_fit', 'budget', 'shading', 'albedo_mounting', 'temperature', 'degradation', 'target_offset'],
   'shade.': ['None', 'Low', 'Moderate', 'High'],
   'roof.': ['concrete', 'terracotta', 'mosaic', 'white', 'metal'],
-  'app.': ['washing_machine', 'dishwasher', 'water_heater', 'ac_precool', 'ev_charging'],
+  'app.': ['washing_machine', 'dishwasher', 'water_heater', 'ac_precool', 'ev_charging', 'water_pump', 'ev_two_wheeler'],
+  'sg.presence.': ['mostly', 'sometimes', 'rarely'],
+  'sg.view.': ['plan', 'day', 'year', 'money', 'file'],
 };
 for (const [p, ks] of Object.entries(dynamic)) for (const k of ks) if (!(p + k in en)) fail(`missing dynamic key "${p}${k}"`);
 const { ADVICE_SLUGS } = await import(pathToFileURL(join(root, 'i18n', 'tips.js')).href);

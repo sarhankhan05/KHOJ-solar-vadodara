@@ -553,3 +553,70 @@ def load_profile_xlsx(inp: Any) -> bytes:
     from report.profile_xlsx import build_profile_xlsx
 
     return build_profile_xlsx(load_profile(inp))
+
+
+# --------------------------------------------------------------------------
+# Load-shifting guide (additive: reads compute(), changes nothing)
+# --------------------------------------------------------------------------
+def shift_catalog() -> dict[str, Any]:
+    """Appliance sizes, defaults and the routine options for the guide's inputs."""
+    from core.appliance_catalog import PRESENCE_CHANCE
+    from core.shift_planner import catalog_json
+
+    return {
+        "appliances": catalog_json(),
+        "presence": list(PRESENCE_CHANCE),
+        "defaults": {"presence": "sometimes", "automation": False, "shift_share": 0.5},
+    }
+
+
+def shift_guide(inp: Any) -> dict[str, Any]:
+    """Full load-shifting guide for one household (``inp`` is ``api.schemas.ShiftGuideInput``)."""
+    from core.appliance_catalog import CATALOG
+    from core.shift_guide import build_guide
+    from core.shift_planner import ApplianceChoice, PlanInput
+
+    known = {a.key for a in CATALOG}
+    if inp.shift_items is None:
+        choices_raw = [(k, None, None) for k in inp.appliances]
+    else:
+        choices_raw = [(i.key, i.size, i.uses_per_week) for i in inp.shift_items]
+    unknown = [k for k, _, _ in choices_raw if k not in known]
+    if unknown:
+        raise InputError(f"Unknown appliance(s): {', '.join(unknown)}")
+
+    # The sizing/finance engine only knows the short list used by the money model, so it
+    # is given just those; everything else is handled by the guide.
+    legacy = {appliance.key for appliance in APPLIANCES}
+    c = compute(inp.model_copy(update={"appliances": [k for k, _, _ in choices_raw if k in legacy]}))
+    try:
+        plan_in = PlanInput(
+            monthly_kwh=inp.monthly_kwh,
+            annual_generation_kwh=c.schedule[0],
+            choices=tuple(ApplianceChoice(k, size, uses) for k, size, uses in choices_raw),
+            willingness=inp.shift_share,
+            presence=inp.presence,
+            automation=inp.automation,
+            smart_meter=inp.smart_meter,
+            export_rate_inr=inp.export_rate,
+            load_kw=inp.load_kw,
+            custom_shape=tuple(inp.custom_shape) if inp.custom_shape else None,
+        )
+        guide = build_guide(plan_in, sells_surplus=inp.sell_surplus)
+    except (ValueError, KeyError) as exc:
+        raise InputError(str(exc.args[0] if exc.args else exc)) from exc
+    guide["system"] = {
+        "kwp": c.sizing.final_kwp,
+        "annual_generation_kwh": c.schedule[0],
+        "offset_pct": inp.offset_pct,
+        "sell_surplus": inp.sell_surplus,
+    }
+    # The older whole-year estimate (F19-F24), kept so the two can be compared.
+    guide["simple_estimate_inr"] = c.shift_result.annual_value_inr
+    return guide
+
+
+def shift_guide_xlsx(inp: Any) -> bytes:
+    from report.shift_xlsx import build_shift_xlsx
+
+    return build_shift_xlsx(shift_guide(inp))

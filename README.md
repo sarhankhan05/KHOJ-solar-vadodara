@@ -24,6 +24,7 @@ frontend. The original Streamlit app is kept in `backend/app.py`.
 | **Panel technology advice** | Explainable weighted matrix for Poly / Mono PERC / TOPCon / HJT / Bifacial |
 | **Hardware recommendations** | Panel count for 540-590 Wp modules, inverter size, and the best-value target offset |
 | **Load shifting** | Value of moving appliances into solar hours, honestly priced under net metering, plus an hour-by-hour plan of when to run each appliance (Excel download) |
+| **Load shifting guide** | Pick appliances, sizes and routine; get a start time per appliance, advice, charts (day, sun map, timeline, year, money) and an Excel workbook, with value shown for today's net metering and for hourly net billing |
 | **Positive offset** | Optional goal to size above 100 % and sell the extra units to MGVCL; sizing, payback, best-value sweep, advice and the PDF all adapt |
 | **Bill scanner** | Digital MGVCL PDFs (text + page render fallback via pypdfium2), portal e-bills, pasted text; printed/Gujarati spot bill & photo OCR via Tesseract |
 | **PDF report** | Two-page downloadable summary with assumptions and sources |
@@ -204,6 +205,8 @@ solar-vadodara/
 │  │  ├─ finance.py          subsidy, net metering, payback, NPV, IRR, LCOE
 │  │  ├─ load_shift.py       appliance shifting value
 │  │  ├─ load_profile.py     hour-by-hour load-shifting plan
+│  │  ├─ day_model.py / appliance_catalog.py / shift_planner.py / shift_guide.py
+│  │                        load shifting guide (see docs/LOAD-SHIFTING.md)
 │  │  ├─ recommend.py        panel technology matrix
 │  │  └─ design.py           panel count, inverter, best-value offset, advice
 │  ├─ billing/            MGVCL bill ingestion (schema, validation, parser, OCR)
@@ -235,6 +238,7 @@ fit together is in [`docs/REACT-FRONTEND.md`](docs/REACT-FRONTEND.md).
 |---|---|
 | [`docs/REACT-FRONTEND.md`](docs/REACT-FRONTEND.md) | React app, JSON API endpoints, how to extend them |
 | [`docs/MOBILE-APP.md`](docs/MOBILE-APP.md) | SolarScope phone-first app, setup flow, Capacitor build steps |
+| [`docs/LOAD-SHIFTING.md`](docs/LOAD-SHIFTING.md) | The load shifting guide: research, billing finding, model F39-F52, API, screens, sources |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Layers, data flow, design decisions |
 | [`docs/FILE-REFERENCE.md`](docs/FILE-REFERENCE.md) | What every file does |
 | [`docs/CALCULATIONS.md`](docs/CALCULATIONS.md) | How everything is calculated, with worked examples |

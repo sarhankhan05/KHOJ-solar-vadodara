@@ -33,6 +33,7 @@ api.main:app --reload --port 8000` in `backend/`, `npm run dev` in `frontend/`.
 | `POST /api/calculate` | Runs every engine for one set of inputs and returns the whole result set |
 | `POST /api/report` | Returns the two-page PDF for the same inputs |
 | `POST /api/load-profile` | Optional. Hour-by-hour load-shifting plan for the same inputs plus `month` (0 = whole year, 1-12 = that month). Returns the 6 AM-6 PM demand, solar and shifted-load rows, the best time to run each appliance and the energy summary. It reads the same calculation but changes nothing in `/api/calculate` |
+| `GET /api/shift/catalog`, `POST /api/shift/guide`, `POST /api/shift/guide.xlsx` | The load shifting guide in the Tips tab: appliance catalogue, the plan from the person's own choices, and its Excel workbook. See `docs/LOAD-SHIFTING.md` |
 | `POST /api/load-profile.xlsx` | The same plan as an Excel workbook (Summary, Hourly, Schedule sheets) |
 | `POST /api/bill/scan` | Reads an MGVCL bill (multipart `file`, or form field `text`) and returns the parsed fields, confidence and validation issues. The bill is processed in memory and never stored |
 
@@ -81,6 +82,7 @@ dataclass.
 | `backend/api/main.py` | Routes, CORS for the dev server, and serving `frontend/dist` when it exists |
 | `frontend/src/App.jsx` | Holds the inputs, calls the API (debounced) and lays out the page |
 | `frontend/src/components/` | Sidebar, bill scan, the headline answers, the five tabs and the charts |
+| `frontend/src/app/components/shift/` | The load shifting guide in the Tips tab (`ShiftGuide.jsx`, `ShiftCharts.jsx`, `useShiftConfig.js`, `shiftFmt.js`, `shift.css`). Replaces the older shift card and `HourlyPlan` in Tips; those files remain but are no longer shown |
 | `frontend/src/app/components/HourlyPlan.jsx` | The optional hour-by-hour plan in the Tips tab. Loads on its own from `/api/load-profile`; if the request fails it shows one line and the rest of the tab is unaffected |
 | `frontend/src/api.js` | The only place that talks to the backend |
 | `frontend/src/format.js` | Display formatting (Indian digit grouping, payback text) |

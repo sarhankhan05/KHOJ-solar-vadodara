@@ -63,6 +63,17 @@ export const downloadLoadProfile = async (body) => {
   return res.blob();
 };
 
+// Load-shifting guide: what to run when, from the user's own choices.
+export const getShiftCatalog = async () => (await request('/api/shift/catalog')).json();
+
+export const shiftGuide = async (body, signal) =>
+  (await request('/api/shift/guide', json(body, signal))).json();
+
+export const downloadShiftGuide = async (body) => {
+  const res = await request('/api/shift/guide.xlsx', json(body));
+  return res.blob();
+};
+
 export const billStatus = async () => (await request('/api/bill/status')).json();
 
 /**

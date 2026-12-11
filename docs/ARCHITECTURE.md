@@ -15,7 +15,7 @@
 ┌──────────────────────────▼────────────────────────────────────┐
 │  Engines - core/  (pure Python, no UI, no pandas)             │
 │  units · irradiance · sizing · degradation · tariff ·          │
-│  finance · load_shift · load_profile · recommend · design      │
+│  finance · load_shift · load_profile · shift_planner · recommend · design      │
 └──────────────────────────┬────────────────────────────────────┘
                            │
 ┌──────────────────────────▼────────────────────────────────────┐
@@ -56,7 +56,9 @@ with plain `unittest` and reused from a notebook or a script.
    When the user opens the hourly plan in the Tips tab, the separate request
    `POST /api/load-profile` calls `core.load_profile.build_profile` (F34-F38)
    to place the shiftable energy in the sunny hours; it is not part of
-   `/api/calculate`.
+   `/api/calculate`. The Tips tab's load shifting guide calls
+   `POST /api/shift/guide` (`core.shift_planner` + `core.shift_guide`, F39-F52,
+   see `docs/LOAD-SHIFTING.md`), also separate from `/api/calculate`.
 6. **Output.** The UI renders the summary and tabs; `report.pdf_builder`
    turns the same computed objects into the downloadable PDF.
 

@@ -10,6 +10,9 @@ GET  /api/health       liveness check
 GET  /api/meta         defaults, ranges and option lists for the inputs
 POST /api/calculate    full result set for one set of inputs
 POST /api/report       the PDF report for one set of inputs
+GET  /api/shift/catalog        appliance sizes and routine options for the shifting guide
+POST /api/shift/guide          the load-shifting guide (plan, money, chart data)
+POST /api/shift/guide.xlsx     the same guide as an Excel workbook with charts
 GET  /api/bill/status  can this machine read bill photos (Tesseract installed?)
 POST /api/bill/scan    parse an MGVCL bill (PDF/photo upload or pasted text)
 
@@ -30,7 +33,7 @@ from fastapi.staticfiles import StaticFiles
 from billing.bill_ocr import OCRDependencyError
 
 from . import service
-from .schemas import CalcInput, ProfileInput
+from .schemas import CalcInput, ProfileInput, ShiftGuideInput
 
 MAX_BILL_BYTES = 10 * 1024 * 1024
 ALLOWED_BILL_SUFFIXES = (".pdf", ".png", ".jpg", ".jpeg", ".webp", ".tif", ".tiff", ".bmp")
@@ -106,6 +109,27 @@ def load_profile_xlsx(inp: ProfileInput) -> Response:
         content=service.load_profile_xlsx(inp),
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": 'attachment; filename="load-shifting-plan.xlsx"'},
+    )
+
+
+@app.get("/api/shift/catalog")
+def shift_catalog() -> dict:
+    """Appliance sizes, defaults and routine options for the load-shifting guide."""
+    return service.shift_catalog()
+
+
+@app.post("/api/shift/guide")
+def shift_guide(inp: ShiftGuideInput) -> dict:
+    """Load-shifting guide: when to run each appliance, what it is worth, and charts' data."""
+    return service.shift_guide(inp)
+
+
+@app.post("/api/shift/guide.xlsx")
+def shift_guide_xlsx(inp: ShiftGuideInput) -> Response:
+    return Response(
+        content=service.shift_guide_xlsx(inp),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": 'attachment; filename="solarscope-load-shifting-guide.xlsx"'},
     )
 
 

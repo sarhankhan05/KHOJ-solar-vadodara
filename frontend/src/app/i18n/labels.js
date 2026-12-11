@@ -16,6 +16,8 @@ const APPLIANCE = {
   water_heater: 'app.water_heater',
   ac_precool: 'app.ac_precool',
   ev_charging: 'app.ev_charging',
+  water_pump: 'app.water_pump',
+  ev_two_wheeler: 'app.ev_two_wheeler',
 };
 export const applianceLabel = (t, key, fallback) => (APPLIANCE[key] ? t(APPLIANCE[key]) : fallback);
 
